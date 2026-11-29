@@ -1,15 +1,11 @@
-from flask import Blueprint, request, jsonify, send_from_directory,current_app
-from flask_jwt_extended import jwt_required, get_jwt
+from functools import wraps
+from flask import Blueprint, request, jsonify, send_from_directory, current_app
+from flask_jwt_extended import jwt_required, get_jwt, verify_jwt_in_request, get_jwt_identity
 from database import db
 from cache_config import cache
 
 from models import User, Company, Student, Application, PlacementDrive
 import os
-
-from jobs.export_csv import export_student_applications
-from jobs.daily_reminder import send_daily_reminders
-from jobs.monthly_report import send_monthly_report
-from services.mail_services import send_email
 
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/api/admin")
@@ -19,22 +15,39 @@ def admin_required():
 
     claims = get_jwt()
 
-    if claims["role"] != "admin":
+    if claims.get("role") != "admin":
         return jsonify({
             "success": False,
             "message": "Access Denied"
         }), 403
 
+
+def admin_only(fn):
+    """Verify JWT and admin role before cached route execution."""
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        verify_jwt_in_request()
+        if err := admin_required():
+            return err
+        return fn(*args, **kwargs)
+    return wrapper
+
 #=================== ADMIN DASHBOAD ==========================#
 
 @admin_bp.route("/dashboard", methods=["GET"])
-@jwt_required()
+@admin_only
 @cache.cached(timeout=300)
 def admin_dashboard():
 
-    if err := admin_required(): return err
-    
-    admin = User.query.filter_by(role="admin").first()
+    admin = (
+        User.query.filter_by(id=get_jwt_identity(), role="admin").first()
+        or User.query.filter_by(role="admin").first()
+    )
+    if admin is None:
+        return jsonify({
+            "success": False,
+            "message": "Admin not found"
+        }), 404
 
     return jsonify({
 
@@ -59,11 +72,9 @@ def admin_dashboard():
 #=================== COMPANY DATA FETCHING ==========================#
 
 @admin_bp.route("/companies", methods=["GET"])
-@jwt_required()
+@admin_only
 @cache.cached(timeout=300)
 def get_companies():
-
-    if err := admin_required(): return err
 
     companies = Company.query.all()
 
@@ -104,11 +115,9 @@ def get_companies():
 #=================== STUDENT DATA FETCHING ==========================#
 
 @admin_bp.route("/students", methods=["GET"])
-@jwt_required()
+@admin_only
 @cache.cached(timeout=300)
 def get_students():
-
-    if err := admin_required(): return err
 
     students = Student.query.all()
 
@@ -141,11 +150,9 @@ def get_students():
 #=================== DRIVE DATA FETCHING ==========================#
 
 @admin_bp.route("/drives", methods=["GET"])
-@jwt_required()
+@admin_only
 @cache.cached(timeout=300)
 def get_drives():
-
-    if err := admin_required(): return err
 
     drives = PlacementDrive.query.all()
 
@@ -201,11 +208,9 @@ def get_drives():
 #=================== APPLICANT DATA FETCHING ==========================#
 
 @admin_bp.route("/applications", methods=["GET"])
-@jwt_required()
+@admin_only
 @cache.cached(timeout=300)
 def get_applications():
-
-    if err := admin_required(): return err
 
     applications = Application.query.all()
 
