@@ -267,6 +267,9 @@ def view_resume(student_id):
 
     if err := company_required(): return err
 
+    company = Company.query.filter_by(user_id=get_jwt_identity()).first()
+    if err := company_found_check(company): return err
+
     student = Student.query.get(student_id)
 
     if student is None:
@@ -278,6 +281,20 @@ def view_resume(student_id):
 
         }),404
 
+    has_applied = (
+        Application.query.join(PlacementDrive)
+        .filter(
+            Application.student_id == student.id,
+            PlacementDrive.company_id == company.id
+        )
+        .first()
+    )
+    if has_applied is None:
+        return jsonify({
+            "success": False,
+            "message": "Unauthorized"
+        }), 403
+
     if not student.resume:
 
         return jsonify({
@@ -287,9 +304,6 @@ def view_resume(student_id):
             "message": "Resume not uploaded"
 
         }),404
-
-    print(student.resume)
-    print(current_app.config["UPLOAD_FOLDER"])
 
     return send_from_directory(
         current_app.config["UPLOAD_FOLDER"],
@@ -358,7 +372,16 @@ def close_drive(drive_id):
 
     if err := company_required(): return err
 
+    company = Company.query.filter_by(user_id=get_jwt_identity()).first()
+    if err := company_found_check(company): return err
+
     drive = PlacementDrive.query.get_or_404(drive_id)
+
+    if drive.company_id != company.id:
+        return jsonify({
+            "success": False,
+            "message": "Unauthorized"
+        }), 403
 
     drive.drive_status = "Closed"
 
@@ -384,6 +407,8 @@ def edit_drive(drive_id):
     user_id = get_jwt_identity()
 
     company = Company.query.filter_by(user_id=user_id).first()
+    if err := company_found_check(company): return err
+
     drive = PlacementDrive.query.get_or_404(drive_id)
 
     if drive.company_id != company.id:

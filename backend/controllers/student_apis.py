@@ -109,9 +109,9 @@ def get_student_drives():
 
         for drive in drives:
             branch_ok = (
-                drive.eligible_branch == "All branches"
-                or 
-                student.branch == drive.eligible_branch
+                drive.eligible_branch.strip().lower() == "all branches"
+                or
+                student.branch.strip().lower() == drive.eligible_branch.strip().lower()
             )
             is_eligible = (
                 student.cgpa >= drive.eligible_cgpa
@@ -249,8 +249,21 @@ def apply_drive():
 
     if err := student_found_check(student): return err
 
-    data = request.get_json()
-    drive = PlacementDrive.query.get(data["drive_id"])
+    if student.is_blacklisted:
+        return jsonify({
+            "success": False,
+            "message": "Your account has been blacklisted"
+        }), 403
+
+    data = request.get_json(silent=True) or {}
+    drive_id = data.get("drive_id")
+    if drive_id is None:
+        return jsonify({
+            "success": False,
+            "message": "drive_id is required"
+        }), 400
+
+    drive = PlacementDrive.query.get(drive_id)
     if drive is None:
 
         return jsonify({
@@ -263,6 +276,12 @@ def apply_drive():
         return jsonify({
             "success":False,
             "message":"Drive is not approved"
+        }),400
+
+    if drive.drive_status != "Open":
+        return jsonify({
+            "success":False,
+            "message":"Drive is closed"
         }),400
 
     if drive.company.is_blacklisted:
@@ -384,6 +403,8 @@ def export_csv():
     user_id = get_jwt_identity()
 
     student = Student.query.filter_by(user_id=user_id).first()
+    if err := student_found_check(student): return err
+
     task = export_student_applications.delay(student.id)
 
     return jsonify({
@@ -398,15 +419,30 @@ def export_csv():
 @jwt_required()
 def download_csv(filename):
 
+    if err := student_required(): return err
+
+    user_id = get_jwt_identity()
+    student = Student.query.filter_by(user_id=user_id).first()
+    if err := student_found_check(student): return err
+
+    safe_filename = os.path.basename(filename)
+    if safe_filename != filename or not safe_filename.startswith(f"student_{student.id}_"):
+        return jsonify({
+            "success": False,
+            "message": "Unauthorized"
+        }), 403
+
     folder = os.path.join( os.path.dirname(__file__), "..","exports" )
     folder = os.path.abspath(folder)
 
-    return send_from_directory(folder,filename,as_attachment=True  )
+    return send_from_directory(folder, safe_filename, as_attachment=True)
 
 #=================== EXPORT  status==========================#
 @student_bp.route("/export/status/<task_id>", methods=["GET"])
 @jwt_required()
 def export_status(task_id):
+
+    if err := student_required(): return err
 
     task = celery.AsyncResult(task_id)
 

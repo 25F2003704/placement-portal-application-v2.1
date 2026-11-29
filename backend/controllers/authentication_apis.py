@@ -12,10 +12,16 @@ auth_bp = Blueprint("auth", __name__, url_prefix="/api/auth")
 @auth_bp.route("/login", methods=["POST"])
 def login():
 
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
 
     email = data.get("email")
     password = data.get("password")
+
+    if not email or not password:
+        return jsonify({
+            "success": False,
+            "message": "Email and password are required"
+        }), 400
 
     user = User.query.filter_by(email=email).first()
 
@@ -107,7 +113,7 @@ def login():
 @auth_bp.route("/student/register", methods=["POST"])
 def student_register():
 
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
 
     name = data.get("name")
     email = data.get("email")
@@ -116,7 +122,12 @@ def student_register():
     cgpa = data.get("cgpa")
     phone = data.get("phone")
     branch = data.get("branch")
-    resume = data.get("resume")
+
+    if not all([name, email, password, phone, branch]) or age is None or cgpa is None:
+        return jsonify({
+            "success": False,
+            "message": "All required fields must be provided"
+        }), 400
 
     user = User.query.filter_by(email=email).first()
 
@@ -145,20 +156,20 @@ def student_register():
             age=age,
             branch=branch,
             cgpa=cgpa,
-            resume=resume
+            resume=None
         )
 
         db.session.add(new_student)
         db.session.commit()
         cache.clear()
 
-    except Exception as e:
+    except Exception:
 
         db.session.rollback()
 
         return jsonify({
             "success": False,
-            "message": str(e)
+            "message": "Student registration failed"
         }), 500
 
     return jsonify({
@@ -172,7 +183,7 @@ def student_register():
 @auth_bp.route("/company/register", methods=["POST"])
 def company_register():
 
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
 
     name = data.get("name")
     email = data.get("email")
@@ -180,6 +191,12 @@ def company_register():
     industry = data.get("industry")
     hr_name = data.get("hr_name")
     website = data.get("website")
+
+    if not all([name, email, password, industry, hr_name]):
+        return jsonify({
+            "success": False,
+            "message": "All required fields must be provided"
+        }), 400
 
     user = User.query.filter_by(email=email).first()
 
@@ -213,13 +230,13 @@ def company_register():
         db.session.commit()
         cache.clear()
 
-    except Exception as e:
+    except Exception:
 
         db.session.rollback()
 
         return jsonify({
             "success": False,
-            "message": str(e)
+            "message": "Company registration failed"
         }), 500
 
     return jsonify({
