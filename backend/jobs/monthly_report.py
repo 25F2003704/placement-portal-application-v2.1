@@ -29,7 +29,9 @@ def send_monthly_report():
     month = datetime.now().strftime("%B %Y")
 
     admin = User.query.filter_by(role="admin").first()
-    print(admin.email)
+    if admin is None:
+        print("No admin user found. Skipping Monthly Report.")
+        return
 
     html = f"""
     <html>

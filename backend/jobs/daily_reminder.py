@@ -23,7 +23,7 @@ def send_daily_reminders():
         # Convert DateTime to Date safely
         deadline_date = drive.application_deadline.date() if hasattr(drive.application_deadline, 'date') else drive.application_deadline
 
-        if deadline_date > target_date:
+        if deadline_date < date.today() or deadline_date > target_date:
             continue
 
         students = Student.query.filter_by(is_blacklisted=False).all()

@@ -50,6 +50,7 @@ import jobs.export_csv
 # Upload Folder Setup
 UPLOAD_FOLDER = os.path.abspath(os.path.join(os.path.dirname(__file__), "uploads"))
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
+app.config["MAX_CONTENT_LENGTH"] = int(os.getenv("MAX_UPLOAD_SIZE_BYTES", 5 * 1024 * 1024))
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 # Register Blueprints

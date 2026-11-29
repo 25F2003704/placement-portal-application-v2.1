@@ -345,6 +345,14 @@ def upload_resume():
             "message": "Only PDF resumes are allowed."
         }), 400
 
+    header = file.stream.read(5)
+    file.stream.seek(0)
+    if header != b"%PDF-":
+        return jsonify({
+            "success": False,
+            "message": "Invalid PDF file."
+        }), 400
+
     filename = secure_filename(f"student_{student.id}.pdf")
     filepath = os.path.join(current_app.config["UPLOAD_FOLDER"],filename)
     if os.path.exists(filepath):

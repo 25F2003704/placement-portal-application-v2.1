@@ -247,9 +247,16 @@ def update_application_status(application_id):
 
         }),403
 
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
+    allowed_statuses = {"Applied", "Shortlisted", "Interview Scheduled", "Selected", "Rejected"}
+    new_status = data.get("status")
+    if new_status not in allowed_statuses:
+        return jsonify({
+            "success": False,
+            "message": "Invalid application status"
+        }), 400
 
-    application.status = data["status"]
+    application.status = new_status
 
     db.session.commit()
     cache.clear()
