@@ -1,158 +1,169 @@
 <template>
-  <div class="container my-3">
+  <div class="min-vh-100 pb-5">
     <!-- Navbar -->
-    <nav class="navbar navbar-expand-lg navbar-dark bg-info rounded px-3 mb-3">
-      <a class="navbar-brand fw-bold" href="#">Placement Portal</a>
+    <nav class="navbar navbar-expand-lg portal-navbar navbar-dark px-3 px-md-4 py-2 mb-4">
+      <a class="navbar-brand fw-bold" href="#">Placement Portal <span class="badge bg-primary bg-opacity-25 text-info ms-1">Student</span></a>
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navContent">
         <span class="navbar-toggler-icon"></span>
       </button>
 
-      <div class="collapse navbar-collapse" id="navContent">
-        <input v-model="searchQuery" type="text" class="form-control mx-lg-auto my-2 my-lg-0 w-lg-50"
+      <div class="collapse navbar-collapse gap-2" id="navContent">
+        <input v-model="searchQuery" type="text" class="form-control form-control-sm portal-search mx-lg-auto my-2 my-lg-0 w-lg-50"
           placeholder="Search company or job title..." />
-        <div class="d-flex gap-2 ms-auto">
-          <button @click="refreshData" class="btn btn-light btn-sm" :disabled="isRefreshing">Refresh</button>
-          <button class="btn btn-success btn-sm" @click="exportApplications">Export CSV</button>
-          <button v-if="downloadFile" class="btn btn-success btn-sm" @click="downloadApplicationsCSV">Download
-            CSV</button>
-          <button @click="handleLogout" class="btn btn-outline-light btn-sm">Logout</button>
+        <div class="d-flex gap-2 ms-auto flex-wrap">
+          <button @click="refreshData" class="btn btn-outline-light btn-sm" :disabled="isRefreshing">
+            {{ isRefreshing ? 'Refreshing...' : 'Refresh' }}
+          </button>
+          <button class="btn btn-success btn-sm" @click="exportApplications" :disabled="exporting">
+            {{ exporting ? 'Exporting...' : 'Export CSV' }}
+          </button>
+          <button v-if="downloadFile" class="btn btn-info text-dark fw-semibold btn-sm" @click="downloadApplicationsCSV">Download CSV</button>
+          <button @click="handleLogout" class="btn btn-outline-danger btn-sm">Logout</button>
         </div>
       </div>
     </nav>
 
-    <!-- Student Profile Card -->
-    <div class="card mb-3 p-3">
-      <div class="row align-items-center g-3">
-        <div class="col-md-8">
-          <h4 class="mb-1">{{ student.name || 'Loading Name...' }}</h4>
-          <p class="text-muted small mb-2">{{ student.email || 'N/A' }}</p>
-          <span class="badge mb-2" :class="student.resume_uploaded ? 'bg-success' : 'bg-warning text-dark'">
-            {{ student.resume_uploaded ? 'Resume Uploaded' : 'Resume Not Uploaded' }}
-          </span>
-          <div class="d-flex gap-3 small text-secondary flex-wrap">
-            <span><strong>Branch:</strong> {{ student.branch || 'N/A' }}</span>
-            <span><strong>CGPA:</strong> {{ student.cgpa ?? 'N/A' }}</span>
-            <span><strong>Contact:</strong> {{ student.contact || 'N/A' }}</span>
-          </div>
-        </div>
-        <div class="col-md-4 d-flex flex-column gap-2">
-          <button @click="openEditProfile" data-bs-toggle="modal" data-bs-target="#editProfileModal"
-            class="btn btn-outline-primary btn-sm">
-            Edit Profile
-          </button>
-          <button @click="triggerResumeUpload" class="btn btn-primary btn-sm">Upload Resume</button>
-          <input type="file" ref="resumeInput" class="d-none" accept=".pdf" @change="handleFileUpload" />
-        </div>
-      </div>
-    </div>
-
-    <!-- Stats Row -->
-    <div class="row g-2 text-center mb-3 text-white">
-      <div class="col-6 col-md-3">
-        <div class="bg-primary p-2 rounded">
-          <small class="d-block text-uppercase">Total</small>
-          <h4 class="mb-0">{{ stats.total || 0 }}</h4>
-        </div>
-      </div>
-      <div class="col-6 col-md-3">
-        <div class="bg-warning text-dark p-2 rounded">
-          <small class="d-block text-uppercase">Pending</small>
-          <h4 class="mb-0">{{ stats.pending || 0 }}</h4>
-        </div>
-      </div>
-      <div class="col-6 col-md-3">
-        <div class="bg-info p-2 rounded">
-          <small class="d-block text-uppercase">Shortlisted</small>
-          <h4 class="mb-0">{{ stats.shortlisted || 0 }}</h4>
-        </div>
-      </div>
-      <div class="col-6 col-md-3">
-        <div class="bg-success p-2 rounded">
-          <small class="d-block text-uppercase">Selected</small>
-          <h4 class="mb-0">{{ stats.selected || 0 }}</h4>
-        </div>
-      </div>
-    </div>
-
-    <!-- Companies Grid -->
-    <section class="mb-4">
-      <div class="d-flex justify-content-between align-items-center mb-2">
-        <h5 class="mb-0">Available Companies</h5>
-        <span class="badge bg-secondary">{{ filteredCompanies.length }} Active</span>
-      </div>
-
-      <div v-if="filteredCompanies.length === 0" class="alert alert-secondary text-center">
-        No Companies found.
-      </div>
-
-      <div v-else class="row g-2">
-        <div v-for="companyItem in filteredCompanies"
-          :key="companyItem.company?.id || companyItem.company?.company_name" class="col-12 col-md-6 col-lg-4">
-          <div class="card p-3 h-100 justify-content-between">
-            <div>
-              <div class="d-flex justify-content-between align-items-center mb-2">
-                <div class="rounded-circle bg-light text-primary fw-bold p-2 text-center"
-                  style="width:40px; height:40px;">
-                  {{ companyItem.company?.company_name?.charAt(0) || 'C' }}
-                </div>
-                <span class="badge bg-light text-primary">{{ companyItem.drives?.length || 0 }} Active Drives</span>
-              </div>
-              <h6 class="fw-bold mb-1">{{ companyItem.company?.company_name }}</h6>
-              <p class="small text-muted mb-2 text-truncate">
-                <a v-if="companyItem.company?.website" :href="companyItem.company?.website" target="_blank">{{
-                  companyItem.company?.website }}</a>
-                <span v-else>No website URL</span>
-              </p>
+    <div class="container-xl px-3 px-md-4">
+      <!-- Student Profile Card -->
+      <div class="portal-card mb-4 p-4">
+        <div class="row align-items-center g-3">
+          <div class="col-md-8">
+            <span class="stat-label">Student Profile</span>
+            <h4 class="fw-bold mb-1">{{ student.name || 'Loading Name...' }}</h4>
+            <p class="text-muted small mb-2">{{ student.email || 'N/A' }}</p>
+            <span class="badge portal-badge mb-3" :class="student.resume_uploaded ? 'bg-success' : 'bg-warning text-dark'">
+              {{ student.resume_uploaded ? 'Resume Uploaded' : 'Resume Not Uploaded' }}
+            </span>
+            <div class="d-flex gap-4 small text-secondary flex-wrap">
+              <span><strong>Branch:</strong> {{ student.branch || 'N/A' }}</span>
+              <span><strong>CGPA:</strong> {{ student.cgpa ?? 'N/A' }}</span>
+              <span><strong>Contact:</strong> {{ student.contact || 'N/A' }}</span>
             </div>
-            <button @click="openCompanyDrives(companyItem)" data-bs-toggle="modal" data-bs-target="#companyDrivesModal"
-              class="btn btn-outline-primary btn-sm w-100 mt-2">
-              View Openings
+          </div>
+          <div class="col-md-4 d-flex flex-column gap-2">
+            <button @click="openEditProfile" data-bs-toggle="modal" data-bs-target="#editProfileModal"
+              class="btn btn-outline-primary btn-sm py-2">
+              Edit Profile
             </button>
+            <button @click="triggerResumeUpload" class="btn btn-primary btn-sm py-2">Upload Resume (PDF)</button>
+            <input type="file" ref="resumeInput" class="d-none" accept=".pdf" @change="handleFileUpload" />
           </div>
         </div>
       </div>
-    </section>
 
-    <!-- Applications Table -->
-    <section class="mb-4">
-      <h5 class="mb-2">My Applications</h5>
-      <div v-if="filteredApplications.length === 0" class="alert alert-secondary text-center">
-        No matching applications found.
+      <!-- Stats Row -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+          <div class="stat-card border-start border-primary border-4">
+            <span class="stat-label">Total Applied</span>
+            <h4 class="stat-value text-primary">{{ stats.total || 0 }}</h4>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-card border-start border-warning border-4">
+            <span class="stat-label">Pending</span>
+            <h4 class="stat-value text-warning">{{ stats.pending || 0 }}</h4>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-card border-start border-info border-4">
+            <span class="stat-label">Shortlisted</span>
+            <h4 class="stat-value text-info">{{ stats.shortlisted || 0 }}</h4>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-card border-start border-success border-4">
+            <span class="stat-label">Selected</span>
+            <h4 class="stat-value text-success">{{ stats.selected || 0 }}</h4>
+          </div>
+        </div>
       </div>
-      <div v-else class="table-responsive">
-        <table class="table table-hover align-middle border">
-          <thead class="table-light">
-            <tr>
-              <th>#</th>
-              <th>Company</th>
-              <th>Job Title</th>
-              <th>Applied Date</th>
-              <th>Status</th>
-              <th>Drive Status</th>
-              <th class="text-end">Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="(app, index) in filteredApplications" :key="app.id || index">
-              <td>{{ index + 1 }}</td>
-              <td><strong>{{ app.company?.company_name || 'N/A' }}</strong></td>
-              <td>{{ app.drive?.title || 'N/A' }}</td>
-              <td>{{ formatDate(app.application?.applied_date) }}</td>
-              <td><span class="badge" :class="getStatusBadgeClass(app.application?.status)">{{ app.application?.status
-                  || 'Unknown' }}</span></td>
-              <td><span class="badge" :class="getStatusBadgeClass(app.drive?.drive_status)">{{ app.drive?.drive_status
-                  || 'Unknown' }}</span></td>
-              <td class="text-end">
-                <button @click="selectedApp = app" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal"
-                  data-bs-target="#applicationDetailsModal">
-                  View Details
-                </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
+
+      <!-- Companies Grid -->
+      <section class="mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="section-title mb-0">Available Companies</h5>
+          <span class="badge bg-light text-secondary border portal-badge">{{ filteredCompanies.length }} Active</span>
+        </div>
+
+        <div v-if="filteredCompanies.length === 0" class="portal-card p-4 text-center text-muted">
+          No matching companies found.
+        </div>
+
+        <div v-else class="row g-3">
+          <div v-for="companyItem in filteredCompanies"
+            :key="companyItem.company?.id || companyItem.company?.company_name" class="col-12 col-md-6 col-lg-4">
+            <div class="portal-card portal-hover-card p-3 p-md-4 h-100 d-flex flex-column justify-content-between">
+              <div>
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                  <div class="rounded-circle bg-primary bg-opacity-10 text-primary fw-bold d-flex align-items-center justify-content-center"
+                    style="width:42px; height:42px;">
+                    {{ companyItem.company?.company_name?.charAt(0) || 'C' }}
+                  </div>
+                  <span class="badge portal-badge bg-light text-primary border">{{ companyItem.drives?.length || 0 }} Active Drives</span>
+                </div>
+                <h6 class="fw-bold mb-1">{{ companyItem.company?.company_name }}</h6>
+                <p class="small text-muted mb-3 text-truncate">
+                  <a v-if="companyItem.company?.website" :href="companyItem.company?.website" target="_blank" class="text-decoration-none">{{
+                    companyItem.company?.website }}</a>
+                  <span v-else>No website URL</span>
+                </p>
+              </div>
+              <button @click="openCompanyDrives(companyItem)" data-bs-toggle="modal" data-bs-target="#companyDrivesModal"
+                class="btn btn-outline-primary btn-sm w-100 mt-2">
+                View Openings
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Applications Table -->
+      <section class="mb-4">
+        <div class="portal-card p-3 p-md-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="section-title mb-0">My Applications</h5>
+            <span class="badge bg-light text-secondary border portal-badge">{{ filteredApplications.length }} Total</span>
+          </div>
+          <div v-if="filteredApplications.length === 0" class="text-center text-muted py-4">
+            No matching applications found.
+          </div>
+          <div v-else class="table-responsive">
+            <table class="table portal-table table-hover align-middle">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Company</th>
+                  <th>Job Title</th>
+                  <th>Applied Date</th>
+                  <th>Status</th>
+                  <th>Drive Status</th>
+                  <th class="text-end">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(app, index) in filteredApplications" :key="app.id || index">
+                  <td class="text-muted">{{ index + 1 }}</td>
+                  <td><strong>{{ app.company?.company_name || 'N/A' }}</strong></td>
+                  <td>{{ app.drive?.title || 'N/A' }}</td>
+                  <td class="text-muted">{{ formatDate(app.application?.applied_date) }}</td>
+                  <td><span class="badge portal-badge" :class="getStatusBadgeClass(app.application?.status)">{{ app.application?.status
+                      || 'Unknown' }}</span></td>
+                  <td><span class="badge portal-badge" :class="getStatusBadgeClass(app.drive?.drive_status)">{{ app.drive?.drive_status
+                      || 'Unknown' }}</span></td>
+                  <td class="text-end">
+                    <button @click="selectedApp = app" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal"
+                      data-bs-target="#applicationDetailsModal">
+                      View Details
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
 
     <CompanyDrivesModal :selectedCompany="selectedCompany" :student="student" :applications="applications"
       @apply="applyToDrive" @format-date="formatDate" />
@@ -305,29 +316,53 @@ async function applyToDrive(drive) {
 async function exportApplications() {
   exporting.value = true;
   downloadFile.value = "";
-  const response = await exportCSV();
-  const taskId = response.task_id;
-  const interval = setInterval(async () => {
-    const status = await checkExportStatus(taskId);
-    if (status.status === "SUCCESS") {
-      clearInterval(interval);
+  try {
+    const response = await exportCSV();
+    if (!response?.success || !response?.task_id) {
       exporting.value = false;
-      downloadFile.value = status.filename;
-      alert("CSV Export Completed!");
+      alert(response?.message || "Failed to start CSV export.");
+      return;
     }
-  }, 2000);
+    const taskId = response.task_id;
+    const interval = setInterval(async () => {
+      try {
+        const status = await checkExportStatus(taskId);
+        if (status.status === "SUCCESS") {
+          clearInterval(interval);
+          exporting.value = false;
+          downloadFile.value = status.filename;
+          alert("CSV Export Completed!");
+        } else if (status.status === "FAILURE") {
+          clearInterval(interval);
+          exporting.value = false;
+          alert("CSV Export Failed.");
+        }
+      } catch {
+        clearInterval(interval);
+        exporting.value = false;
+        alert("Error checking CSV export status.");
+      }
+    }, 2000);
+  } catch {
+    exporting.value = false;
+    alert("Failed to start CSV export.");
+  }
 }
 
 async function downloadApplicationsCSV() {
-  const blob = await downloadCSV(downloadFile.value);
-  const url = window.URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = downloadFile.value;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  window.URL.revokeObjectURL(url);
+  try {
+    const blob = await downloadCSV(downloadFile.value);
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = downloadFile.value;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(url);
+  } catch {
+    alert("Failed to download CSV file.");
+  }
 }
 
 // resume handling

@@ -14,6 +14,6 @@ export default {
 
 <style>
 body {
-  background-color: #f8f9fa;
+  background-color: #f4f7fb;
 }
 </style>

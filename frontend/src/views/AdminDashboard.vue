@@ -1,43 +1,48 @@
 <template>
-    <div class="bg-light min-vh-100 pb-4">
+    <div class="min-vh-100 pb-5">
         <!-- NAVBAR -->
-        <nav class="navbar navbar-dark bg-dark px-3 mb-3 d-flex flex-wrap gap-2 align-items-center">
-            <span class="navbar-brand fw-bold me-auto">Placement Portal - Admin</span>
-            <input type="text" class="form-control form-control-sm w-auto flex-grow-1 max-w-sm"
-                placeholder="Search student email, company, drive..." v-model="searchQuery" />
-            <button class="btn btn-outline-light btn-sm ms-auto" @click="handleLogout">Logout</button>
+        <nav class="navbar portal-navbar navbar-dark px-3 px-md-4 py-2 mb-4 d-flex flex-wrap gap-3 align-items-center">
+            <span class="navbar-brand fw-bold mb-0 me-auto">Placement Portal <span class="badge bg-primary bg-opacity-25 text-info ms-1">Admin</span></span>
+            <input type="text" class="form-control form-control-sm portal-search w-auto flex-grow-1 max-w-sm"
+                placeholder="Search student, email, company, drive..." v-model="searchQuery" />
+            <button class="btn btn-outline-light btn-sm px-3 ms-auto" @click="handleLogout">Logout</button>
         </nav>
 
-        <div class="container-fluid px-3">
+        <div class="container-xl px-3 px-md-4">
             <!-- ADMIN INFO AND STATS -->
-            <div class="row g-2 mb-3">
-                <div class="col-12 col-md-4">
-                    <div class="card p-2 shadow-sm h-100">
-                        <small class="text-secondary fw-bold">Admin Profile</small>
-                        <p class="mb-0 small"><strong>Email:</strong> {{ admin.email || "N/A" }}</p>
+            <div class="row g-3 mb-4 align-items-stretch">
+                <div class="col-12 col-lg-4">
+                    <div class="portal-card p-3 h-100 d-flex flex-column justify-content-center">
+                        <span class="stat-label">Administrator Account</span>
+                        <h6 class="fw-bold mb-1">System Overview</h6>
+                        <p class="mb-0 small text-muted">{{ admin.email || "N/A" }}</p>
                     </div>
                 </div>
 
-                <div class="col-12 col-md-8">
-                    <div class="row text-center g-2">
+                <div class="col-12 col-lg-8">
+                    <div class="row g-3 h-100">
                         <div class="col-6 col-sm-3">
-                            <div class="card p-2 shadow-sm"><small class="text-muted">Students</small>
-                                <h5 class="text-primary fw-bold mb-0">{{ stats.total_students || 0 }}</h5>
+                            <div class="stat-card border-start border-primary border-4">
+                                <span class="stat-label">Students</span>
+                                <h4 class="stat-value text-primary">{{ stats.total_students || 0 }}</h4>
                             </div>
                         </div>
                         <div class="col-6 col-sm-3">
-                            <div class="card p-2 shadow-sm"><small class="text-muted">Companies</small>
-                                <h5 class="text-warning fw-bold mb-0">{{ stats.total_companies || 0 }}</h5>
+                            <div class="stat-card border-start border-warning border-4">
+                                <span class="stat-label">Companies</span>
+                                <h4 class="stat-value text-warning">{{ stats.total_companies || 0 }}</h4>
                             </div>
                         </div>
                         <div class="col-6 col-sm-3">
-                            <div class="card p-2 shadow-sm"><small class="text-muted">Drives</small>
-                                <h5 class="text-success fw-bold mb-0">{{ stats.total_drives || 0 }}</h5>
+                            <div class="stat-card border-start border-success border-4">
+                                <span class="stat-label">Drives</span>
+                                <h4 class="stat-value text-success">{{ stats.total_drives || 0 }}</h4>
                             </div>
                         </div>
                         <div class="col-6 col-sm-3">
-                            <div class="card p-2 shadow-sm"><small class="text-muted">Applications</small>
-                                <h5 class="text-danger fw-bold mb-0">{{ stats.total_applications || 0 }}</h5>
+                            <div class="stat-card border-start border-danger border-4">
+                                <span class="stat-label">Applications</span>
+                                <h4 class="stat-value text-danger">{{ stats.total_applications || 0 }}</h4>
                             </div>
                         </div>
                     </div>
@@ -45,11 +50,14 @@
             </div>
 
             <!-- COMPANIES TABLE -->
-            <div class="card p-3 shadow-sm mb-3">
-                <h6 class="fw-bold mb-2">Companies</h6>
+            <div class="portal-card p-3 p-md-4 mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="section-title mb-0">Registered Companies</h6>
+                    <span class="badge bg-light text-secondary border portal-badge">{{ filteredCompanies.length }} Total</span>
+                </div>
                 <div class="table-responsive">
-                    <table class="table table-bordered table-sm align-middle mb-0">
-                        <thead class="table-light">
+                    <table class="table portal-table table-hover align-middle">
+                        <thead>
                             <tr>
                                 <th>#</th>
                                 <th>Company Name</th>
@@ -57,34 +65,33 @@
                                 <th>HR Name</th>
                                 <th>Website</th>
                                 <th>Status</th>
-                                <th>Action</th>
+                                <th class="text-end">Action</th>
                             </tr>
                         </thead>
                         <tbody>
                             <tr v-for="(company, index) in filteredCompanies" :key="company.id">
-                                <td>{{ index + 1 }}</td>
-                                <td>{{ company.company_name }}</td>
-                                <td>{{ company.email }}</td>
+                                <td class="text-muted">{{ index + 1 }}</td>
+                                <td class="fw-semibold">{{ company.company_name }}</td>
+                                <td class="text-muted">{{ company.email }}</td>
                                 <td>{{ company.hr_name }}</td>
-                                <td><a :href="company.website" target="_blank" v-if="company.website">{{ company.website
-                                        }}</a><span v-else>-</span></td>
+                                <td><a :href="company.website" target="_blank" class="text-decoration-none" v-if="company.website">{{ company.website }}</a><span v-else class="text-muted">-</span></td>
                                 <td>
-                                    <span class="badge" :class="{
+                                    <span class="badge portal-badge" :class="{
                                         'bg-warning text-dark': company.approval_status === 'Pending' && !company.is_blacklisted,
                                         'bg-success': company.approval_status === 'Approved' && !company.is_blacklisted,
                                         'bg-dark': company.is_blacklisted,
                                         'bg-danger': company.approval_status === 'Rejected' && !company.is_blacklisted
                                     }">{{ company.is_blacklisted ? "Blocked" : company.approval_status }}</span>
                                 </td>
-                                <td>
+                                <td class="text-end text-nowrap">
                                     <template v-if="company.approval_status === 'Pending'">
-                                        <button class="btn btn-success btn-sm py-0 me-1"
+                                        <button class="btn btn-success btn-sm me-1"
                                             @click="approve(company.id)">Approve</button>
-                                        <button class="btn btn-danger btn-sm py-0"
+                                        <button class="btn btn-outline-danger btn-sm"
                                             @click="reject(company.id)">Reject</button>
                                     </template>
-                                    <button v-else-if="company.approval_status === 'Approved'" class="btn btn-sm py-0"
-                                        :class="company.is_blacklisted ? 'btn-secondary' : 'btn-warning'"
+                                    <button v-else-if="company.approval_status === 'Approved'" class="btn btn-sm"
+                                        :class="company.is_blacklisted ? 'btn-outline-secondary' : 'btn-outline-warning text-dark'"
                                         @click="blockCompany(company.id)">
                                         {{ company.is_blacklisted ? "Unblock" : "Block" }}
                                     </button>
@@ -92,7 +99,7 @@
                                 </td>
                             </tr>
                             <tr v-if="filteredCompanies.length === 0">
-                                <td colspan="7" class="text-center text-muted">No companies found</td>
+                                <td colspan="7" class="text-center text-muted py-4">No companies found</td>
                             </tr>
                         </tbody>
                     </table>
@@ -100,11 +107,14 @@
             </div>
 
             <!-- STUDENTS TABLE -->
-            <div class="card p-3 shadow-sm mb-3">
-                <h6 class="fw-bold mb-2">Students</h6>
+            <div class="portal-card p-3 p-md-4 mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="section-title mb-0">Registered Students</h6>
+                    <span class="badge bg-light text-secondary border portal-badge">{{ filteredStudents.length }} Total</span>
+                </div>
                 <div class="table-responsive">
-                    <table class="table table-bordered table-sm align-middle mb-0">
-                        <thead class="table-light">
+                    <table class="table portal-table table-hover align-middle">
+                        <thead>
                             <tr>
                                 <th>#</th>
                                 <th>Name</th>
@@ -113,29 +123,29 @@
                                 <th>Branch</th>
                                 <th>CGPA</th>
                                 <th>Status</th>
-                                <th>Action</th>
+                                <th class="text-end">Action</th>
                             </tr>
                         </thead>
                         <tbody>
                             <tr v-for="(student, index) in filteredStudents" :key="student.id">
-                                <td>{{ index + 1 }}</td>
-                                <td>{{ student.name }}</td>
-                                <td>{{ student.email }}</td>
+                                <td class="text-muted">{{ index + 1 }}</td>
+                                <td class="fw-semibold">{{ student.name }}</td>
+                                <td class="text-muted">{{ student.email }}</td>
                                 <td>{{ student.phone }}</td>
-                                <td>{{ student.branch }}</td>
-                                <td>{{ student.cgpa }}</td>
-                                <td><span class="badge" :class="student.is_blacklisted ? 'bg-dark' : 'bg-success'">{{
+                                <td><span class="badge bg-light text-dark border">{{ student.branch }}</span></td>
+                                <td class="fw-semibold">{{ student.cgpa }}</td>
+                                <td><span class="badge portal-badge" :class="student.is_blacklisted ? 'bg-dark' : 'bg-success'">{{
                                     student.is_blacklisted ? "Blocked" : "Active" }}</span></td>
-                                <td>
-                                    <button class="btn btn-sm py-0"
-                                        :class="student.is_blacklisted ? 'btn-secondary' : 'btn-warning'"
+                                <td class="text-end">
+                                    <button class="btn btn-sm"
+                                        :class="student.is_blacklisted ? 'btn-outline-secondary' : 'btn-outline-warning text-dark'"
                                         @click="blockStudent(student.id)">
                                         {{ student.is_blacklisted ? "Unblock" : "Block" }}
                                     </button>
                                 </td>
                             </tr>
                             <tr v-if="filteredStudents.length === 0">
-                                <td colspan="8" class="text-center text-muted">No students found</td>
+                                <td colspan="8" class="text-center text-muted py-4">No students found</td>
                             </tr>
                         </tbody>
                     </table>
@@ -143,11 +153,14 @@
             </div>
 
             <!-- DRIVES TABLE -->
-            <div class="card p-3 shadow-sm mb-3">
-                <h6 class="fw-bold mb-2">Placement Drives</h6>
+            <div class="portal-card p-3 p-md-4 mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="section-title mb-0">Placement Drives</h6>
+                    <span class="badge bg-light text-secondary border portal-badge">{{ filteredDrives.length }} Total</span>
+                </div>
                 <div class="table-responsive">
-                    <table class="table table-bordered table-sm align-middle mb-0">
-                        <thead class="table-light">
+                    <table class="table portal-table table-hover align-middle">
+                        <thead>
                             <tr>
                                 <th>#</th>
                                 <th>Company</th>
@@ -156,44 +169,44 @@
                                 <th>Approval</th>
                                 <th>Drive Status</th>
                                 <th>View</th>
-                                <th>Action</th>
+                                <th class="text-end">Action</th>
                             </tr>
                         </thead>
                         <tbody>
                             <tr v-for="(item, index) in filteredDrives" :key="item.drive.id">
-                                <td>{{ index + 1 }}</td>
-                                <td>{{ item.company.company_name }}</td>
+                                <td class="text-muted">{{ index + 1 }}</td>
+                                <td class="fw-semibold">{{ item.company.company_name }}</td>
                                 <td>{{ item.drive.title }}</td>
                                 <td>{{ item.drive.package }}</td>
-                                <td><span class="badge"
+                                <td><span class="badge portal-badge"
                                         :class="{ 'bg-warning text-dark': item.drive.status === 'Pending',
                                          'bg-success': item.drive.status === 'Approved', 'bg-danger': item.drive.status === 'Rejected' }">
-                                        {{item.drive.status }}</span></td>
-                                <td><span class="badge"
-                                        :class="item.drive.drive_status === 'Closed' ? 'bg-danger' : 'bg-primary'">{{
+                                        {{ item.drive.status }}</span></td>
+                                <td><span class="badge portal-badge"
+                                        :class="item.drive.drive_status === 'Closed' ? 'bg-secondary' : 'bg-primary'">{{
                                         item.drive.drive_status }}</span></td>
-                                <td><button class="btn btn-outline-primary btn-sm py-0"
+                                <td><button class="btn btn-outline-primary btn-sm"
                                         @click="openDriveDetails(item)">View</button></td>
-                                <td>
+                                <td class="text-end text-nowrap">
                                     <template v-if="item.drive.status === 'Pending'">
-                                        <button class="btn btn-success btn-sm py-0 me-1"
+                                        <button class="btn btn-success btn-sm me-1"
                                             @click="approveDriveAction(item.drive.id)">Approve</button>
-                                        <button class="btn btn-danger btn-sm py-0"
+                                        <button class="btn btn-outline-danger btn-sm"
                                             @click="rejectDriveAction(item.drive.id)">Reject</button>
                                     </template>
                                     <button
                                         v-else-if="item.drive.status === 'Approved' && item.drive.drive_status === 'Open'"
-                                        class="btn btn-warning btn-sm py-0"
+                                        class="btn btn-outline-warning text-dark btn-sm"
                                         @click="closeDriveAction(item.drive.id)">Close
                                         Drive</button>
                                     <button
                                         v-else-if="item.drive.status === 'Approved' && item.drive.drive_status === 'Closed'"
-                                        class="btn btn-secondary btn-sm py-0" disabled>Closed</button>
-                                    <button v-else class="btn btn-danger btn-sm py-0" disabled>Rejected</button>
+                                        class="btn btn-light border btn-sm text-muted" disabled>Closed</button>
+                                    <button v-else class="btn btn-light border btn-sm text-danger" disabled>Rejected</button>
                                 </td>
                             </tr>
                             <tr v-if="filteredDrives.length === 0">
-                                <td colspan="8" class="text-center text-muted">No drives found</td>
+                                <td colspan="8" class="text-center text-muted py-4">No drives found</td>
                             </tr>
                         </tbody>
                     </table>
@@ -201,11 +214,14 @@
             </div>
 
             <!-- APPLICANTS TABLE -->
-            <div class="card p-3 shadow-sm mb-3">
-                <h6 class="fw-bold mb-2">Applications</h6>
+            <div class="portal-card p-3 p-md-4 mb-3">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="section-title mb-0">Applications</h6>
+                    <span class="badge bg-light text-secondary border portal-badge">{{ filteredApplicants.length }} Total</span>
+                </div>
                 <div class="table-responsive">
-                    <table class="table table-bordered table-sm align-middle mb-0">
-                        <thead class="table-light">
+                    <table class="table portal-table table-hover align-middle">
+                        <thead>
                             <tr>
                                 <th>#</th>
                                 <th>Student Name</th>
@@ -214,23 +230,23 @@
                                 <th>Company</th>
                                 <th>Status</th>
                                 <th>Applied Date</th>
-                                <th>View</th>
+                                <th class="text-end">View</th>
                             </tr>
                         </thead>
                         <tbody>
                             <tr v-for="(app, index) in filteredApplicants" :key="app.id">
-                                <td>{{ index + 1 }}</td>
-                                <td>{{ app.student.name }}</td>
-                                <td>{{ app.student.email }}</td>
+                                <td class="text-muted">{{ index + 1 }}</td>
+                                <td class="fw-semibold">{{ app.student.name }}</td>
+                                <td class="text-muted">{{ app.student.email }}</td>
                                 <td>{{ app.drive.title }}</td>
                                 <td>{{ app.company.company_name }}</td>
-                                <td><span class="badge bg-info text-dark">{{ app.application.status }}</span></td>
-                                <td>{{ app.application.applied_date }}</td>
-                                <td><button class="btn btn-outline-primary btn-sm py-0"
+                                <td><span class="badge portal-badge bg-info text-dark">{{ app.application.status }}</span></td>
+                                <td class="text-muted">{{ app.application.applied_date }}</td>
+                                <td class="text-end"><button class="btn btn-outline-primary btn-sm"
                                         @click="openApplicationDetails(app)">View</button></td>
                             </tr>
                             <tr v-if="filteredApplicants.length === 0">
-                                <td colspan="8" class="text-center text-muted">No applications found</td>
+                                <td colspan="8" class="text-center text-muted py-4">No applications found</td>
                             </tr>
                         </tbody>
                     </table>

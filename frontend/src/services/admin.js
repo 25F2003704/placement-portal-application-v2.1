@@ -233,5 +233,6 @@ export async function viewResume(studentId){
     const url = window.URL.createObjectURL(blob)
 
     window.open(url)
+    setTimeout(() => window.URL.revokeObjectURL(url), 60000)
 
 }

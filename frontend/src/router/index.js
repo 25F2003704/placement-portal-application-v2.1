@@ -33,17 +33,20 @@ const routes = [
   {
     path: "/student-dashboard",
     name: "StudentDashboard",
-    component: StudentDashboard
+    component: StudentDashboard,
+    meta: { requiresAuth: true, role: "student" }
   },
   {
     path: "/company-dashboard",
     name: "CompanyDashboard",
-    component: CompanyDashboard
+    component: CompanyDashboard,
+    meta: { requiresAuth: true, role: "company" }
   },
   {
     path: "/admin-dashboard",
     name: "AdminDashboard",
-    component: AdminDashboard
+    component: AdminDashboard,
+    meta: { requiresAuth: true, role: "admin" }
   },
   
 
@@ -51,6 +54,23 @@ const routes = [
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes
+})
+
+router.beforeEach((to) => {
+  const token = localStorage.getItem("token")
+  const role = localStorage.getItem("role")
+
+  if (to.meta.requiresAuth) {
+    if (!token) {
+      return "/login"
+    }
+    if (to.meta.role && role && role !== to.meta.role) {
+      if (role === "student") return "/student-dashboard"
+      if (role === "company") return "/company-dashboard"
+      if (role === "admin") return "/admin-dashboard"
+      return "/login"
+    }
+  }
 })
 
 export default router

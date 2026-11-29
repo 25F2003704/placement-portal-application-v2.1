@@ -173,6 +173,10 @@ export async function downloadCSV(filename) {
 
     )
 
+    if (!response.ok) {
+        throw new Error("Failed to download CSV file")
+    }
+
     return response.blob()
 
 }
