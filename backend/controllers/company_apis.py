@@ -1,21 +1,37 @@
+from functools import wraps
 from flask import Blueprint, jsonify, request, send_from_directory, current_app
-from flask_jwt_extended import jwt_required, get_jwt_identity, get_jwt
+from flask_jwt_extended import jwt_required, get_jwt_identity, get_jwt, verify_jwt_in_request
 from database import db
 from models import Company, PlacementDrive, Application, Student
 from datetime import datetime
 from cache_config import cache
-import os
 
 company_bp = Blueprint("company",__name__,url_prefix="/api/company")
 #=================helper function ===================#
 def company_required():
     claims = get_jwt()
-    if claims["role"] != "company":
+    if claims.get("role") != "company":
 
         return jsonify({
             "success": False,
             "message": "Access Denied"
         }), 403
+
+
+def company_only(fn):
+    """Verify JWT and company role before cached route execution."""
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        verify_jwt_in_request()
+        if err := company_required():
+            return err
+        return fn(*args, **kwargs)
+    return wrapper
+
+
+def _is_200_response(resp):
+    status = resp[1] if isinstance(resp, tuple) else getattr(resp, "status_code", 200)
+    return status == 200
 
 
 def company_found_check(company):
@@ -28,11 +44,9 @@ def company_found_check(company):
 #=================== COMPANY DASHBORAD ==========================#
 
 @company_bp.route("/dashboard", methods=["GET"])
-@jwt_required()
-@cache.cached(timeout=300,key_prefix=lambda: f"company_dashboard_{get_jwt_identity()}")
-
+@company_only
+@cache.cached(timeout=300, key_prefix=lambda: f"company_dashboard_{get_jwt_identity()}", response_filter=_is_200_response)
 def company_dashboard():
-    if err := company_required(): return err
 
     user_id = get_jwt_identity()
     company = Company.query.filter_by(user_id=user_id).first()
@@ -109,12 +123,9 @@ def create_drive():
 #=================== GETTING DRIVE DATA ==========================#
 
 @company_bp.route("/drives", methods=["GET"])
-@jwt_required()
-@cache.cached(timeout=300,key_prefix=lambda: f"company_drives_{get_jwt_identity()}")
-    
+@company_only
+@cache.cached(timeout=300, key_prefix=lambda: f"company_drives_{get_jwt_identity()}", response_filter=_is_200_response)
 def get_company_drives():
-
-    if err := company_required(): return err
 
     user_id = get_jwt_identity()
     company = Company.query.filter_by(user_id=user_id).first()
@@ -152,12 +163,9 @@ def get_company_drives():
 
 #============ APPLICANTS ==================#
 @company_bp.route("/applicants", methods=["GET"])
-@jwt_required()
-@cache.cached(timeout=300,key_prefix=lambda: f"company_applicants_{get_jwt_identity()}")
-
+@company_only
+@cache.cached(timeout=300, key_prefix=lambda: f"company_applicants_{get_jwt_identity()}", response_filter=_is_200_response)
 def get_company_applicants():
-
-    if err := company_required(): return err
 
     user_id = get_jwt_identity()
 

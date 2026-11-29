@@ -1,11 +1,11 @@
+from functools import wraps
 from flask import Blueprint, jsonify, request, current_app, send_from_directory
-from flask_jwt_extended import jwt_required, get_jwt, get_jwt_identity
+from flask_jwt_extended import jwt_required, get_jwt, get_jwt_identity, verify_jwt_in_request
 from database import db
-from models import Student, Application, Company, PlacementDrive, User
+from models import Student, Application, Company, PlacementDrive
 import os
 from werkzeug.utils import secure_filename
 from cache_config import cache
-from celery.result import AsyncResult
 from jobs.export_csv import export_student_applications
 from celery_config import celery
 
@@ -14,12 +14,29 @@ student_bp = Blueprint("student",__name__,url_prefix="/api/student")
 #=================helper functions==================#
 def student_required():
     claims = get_jwt()
-    if claims["role"] != "student":
+    if claims.get("role") != "student":
 
         return jsonify({
             "success": False,
             "message": "Access Denied"
         }), 403
+
+
+def student_only(fn):
+    """Verify JWT and student role before cached route execution."""
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        verify_jwt_in_request()
+        if err := student_required():
+            return err
+        return fn(*args, **kwargs)
+    return wrapper
+
+
+def _is_200_response(resp):
+    status = resp[1] if isinstance(resp, tuple) else getattr(resp, "status_code", 200)
+    return status == 200
+
 
 def student_found_check(student):
     if student is None:
@@ -31,17 +48,13 @@ def student_found_check(student):
 
 #========================== STUDENT DASHBOARD =================#
 @student_bp.route("/dashboard", methods=["GET"])
-@jwt_required()
-@cache.cached(timeout=300,key_prefix=lambda: f"student_dashboard_{get_jwt_identity()}")
-    
+@student_only
+@cache.cached(timeout=300, key_prefix=lambda: f"student_dashboard_{get_jwt_identity()}", response_filter=_is_200_response)
 def student_dashboard():
-
-    if err := student_required(): return err
 
     user_id = get_jwt_identity()
 
     student = Student.query.filter_by(user_id=user_id).first()
-    print("Fetching Student Dashboard from Database ")
     if err := student_found_check(student): return err
 
     total = Application.query.filter_by(student_id=student.id).count()        
@@ -72,12 +85,9 @@ def student_dashboard():
     }), 200
 #=========================== GETTING DRIVE DATA AND SEDING THERE =================================#
 @student_bp.route("/drives", methods=["GET"])
-@jwt_required()
-@cache.cached(timeout=300,key_prefix=lambda: f"student_drives_{get_jwt_identity()}")
-
+@student_only
+@cache.cached(timeout=300, key_prefix=lambda: f"student_drives_{get_jwt_identity()}", response_filter=_is_200_response)
 def get_student_drives():
-
-    if err := student_required(): return err
 
     user_id = get_jwt_identity()
 
@@ -152,14 +162,13 @@ def get_student_drives():
 
 #=========================GETTING APPLICATIONS DATA====================#
 @student_bp.route("/applications", methods=["GET"])
-@jwt_required()
+@student_only
 @cache.cached(
     timeout=300,
-    key_prefix=lambda: f"student_applications_{get_jwt_identity()}"
+    key_prefix=lambda: f"student_applications_{get_jwt_identity()}",
+    response_filter=_is_200_response,
 )
 def get_student_applications():
-
-    if err := student_required(): return err
 
     user_id = get_jwt_identity()
 

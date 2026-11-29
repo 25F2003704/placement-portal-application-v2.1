@@ -22,6 +22,11 @@ def admin_required():
         }), 403
 
 
+def _is_200_response(resp):
+    status = resp[1] if isinstance(resp, tuple) else getattr(resp, "status_code", 200)
+    return status == 200
+
+
 def admin_only(fn):
     """Verify JWT and admin role before cached route execution."""
     @wraps(fn)
@@ -36,7 +41,7 @@ def admin_only(fn):
 
 @admin_bp.route("/dashboard", methods=["GET"])
 @admin_only
-@cache.cached(timeout=300)
+@cache.cached(timeout=300, response_filter=_is_200_response)
 def admin_dashboard():
 
     admin = (
@@ -73,7 +78,7 @@ def admin_dashboard():
 
 @admin_bp.route("/companies", methods=["GET"])
 @admin_only
-@cache.cached(timeout=300)
+@cache.cached(timeout=300, response_filter=_is_200_response)
 def get_companies():
 
     companies = Company.query.all()
@@ -116,7 +121,7 @@ def get_companies():
 
 @admin_bp.route("/students", methods=["GET"])
 @admin_only
-@cache.cached(timeout=300)
+@cache.cached(timeout=300, response_filter=_is_200_response)
 def get_students():
 
     students = Student.query.all()
@@ -151,7 +156,7 @@ def get_students():
 
 @admin_bp.route("/drives", methods=["GET"])
 @admin_only
-@cache.cached(timeout=300)
+@cache.cached(timeout=300, response_filter=_is_200_response)
 def get_drives():
 
     drives = PlacementDrive.query.all()
@@ -209,7 +214,7 @@ def get_drives():
 
 @admin_bp.route("/applications", methods=["GET"])
 @admin_only
-@cache.cached(timeout=300)
+@cache.cached(timeout=300, response_filter=_is_200_response)
 def get_applications():
 
     applications = Application.query.all()
