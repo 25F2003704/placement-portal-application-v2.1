@@ -1,10 +1,11 @@
+import os
 from datetime import date, timedelta
 from celery_config import celery
 from models import PlacementDrive, Student, Application
 from services.mail_services import send_email
 
-TEST_MODE = False
-TEST_EMAIL = "checking5552@gmail.com"
+TEST_MODE = os.getenv("TEST_MODE", "False").lower() in ("true", "1", "yes")
+TEST_EMAIL = os.getenv("TEST_EMAIL")
 
 @celery.task(name="jobs.daily_reminder.send_daily_reminders")
 def send_daily_reminders():
@@ -75,7 +76,7 @@ def send_daily_reminders():
 
         body += "\nPlease log in to the portal and apply before the deadline.\n\nRegards,\nPlacement Portal"
 
-        recipients = [TEST_EMAIL] if TEST_MODE else [student.user.email]
+        recipients = [TEST_EMAIL] if (TEST_MODE and TEST_EMAIL) else [student.user.email]
 
         send_email(
             subject="Placement Portal - Daily Reminder",
@@ -84,89 +85,3 @@ def send_daily_reminders():
         )
 
     print("Daily Reminder Completed")
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    
-
-# @celery.task(name="jobs.daily_reminder.send_daily_reminders")
-# def send_daily_reminders():
-
-#     print("Running Daily Reminder Job")
-
-#     # Get all currently available drives
-#     drives = PlacementDrive.query.filter(
-#         PlacementDrive.status == "Approved",
-#         PlacementDrive.drive_status == "Open"
-#     ).all()
-
-#     print(f"Found {len(drives)} available drives")
-
-#     # Get all students
-#     students = Student.query.all()
-
-#     print(f"Sending reminders to {len(students)} students")
-
-#     for student in students:
-
-#         body = f"""Hello {student.name},
-
-# The following placement drives are currently available:
-
-# """
-
-#         for drive in drives:
-
-#             body += f"""
-# --------------------------------------------
-
-# Company   : {drive.company.company_name}
-# Role      : {drive.title}
-# Package   : {drive.package}
-# Location  : {drive.location}
-# Deadline  : {drive.application_deadline.strftime("%d-%m-%Y")}
-
-# """
-
-#         body += """
-# --------------------------------------------
-
-# Please visit the Placement Portal for more details.
-
-# Regards,
-# Placement Portal
-# """
-
-#         recipients = (
-#             [TEST_EMAIL]
-#             if TEST_MODE
-#             else
-#             [student.user.email]
-#         )
-
-#         print(f"Sending reminder to {recipients}")
-
-#         send_email(
-#             subject="Placement Portal - Available Drives",
-#             recipients=recipients,
-#             body=body
-#         )
-
-#     print("Daily Reminder Completed")

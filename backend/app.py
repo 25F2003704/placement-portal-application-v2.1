@@ -19,25 +19,30 @@ app = Flask(__name__)
 app.config.from_object(Config)
 
 # Broker Cache Setup
-app.config["broker_url"] = "redis://localhost:6379/0"
-app.config["result_backend"] = "redis://localhost:6379/0"
+app.config["broker_url"] = os.getenv("CELERY_BROKER_URL", "redis://localhost:6379/0")
+app.config["result_backend"] = os.getenv("CELERY_RESULT_BACKEND", "redis://localhost:6379/0")
 app.config["CACHE_TYPE"] = "RedisCache"
-app.config["CACHE_REDIS_HOST"] = "localhost"
-app.config["CACHE_REDIS_PORT"] = 6379
+app.config["CACHE_REDIS_HOST"] = os.getenv("CACHE_REDIS_HOST", "localhost")
+app.config["CACHE_REDIS_PORT"] = int(os.getenv("CACHE_REDIS_PORT", 6379))
 app.config["CACHE_DEFAULT_TIMEOUT"] = 300
 
 # Mail Configuration
-app.config["MAIL_SERVER"] = "smtp.gmail.com"
-app.config["MAIL_PORT"] = 587
-app.config["MAIL_USE_TLS"] = True
-app.config["MAIL_USERNAME"] = "placement.portal.v2@gmail.com"
-app.config["MAIL_PASSWORD"] = "enter the app pass"
-app.config["MAIL_DEFAULT_SENDER"] = "placement.portal.v2@gmail.com"
+app.config["MAIL_SERVER"] = os.getenv("MAIL_SERVER", "smtp.gmail.com")
+app.config["MAIL_PORT"] = int(os.getenv("MAIL_PORT", 587))
+app.config["MAIL_USE_TLS"] = os.getenv("MAIL_USE_TLS", "True").lower() in ("true", "1", "yes")
+app.config["MAIL_USERNAME"] = os.getenv("MAIL_USERNAME")
+app.config["MAIL_PASSWORD"] = os.getenv("MAIL_PASSWORD")
+app.config["MAIL_DEFAULT_SENDER"] = os.getenv("MAIL_DEFAULT_SENDER") or os.getenv("MAIL_USERNAME")
 
 # Extensions Initialization
 jwt = JWTManager(app)
 db.init_app(app)
-CORS(app, supports_credentials=True)
+cors_origins = [
+    origin.strip()
+    for origin in os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",")
+    if origin.strip()
+]
+CORS(app, origins=cors_origins, supports_credentials=True)
 mail.init_app(app)
 cache.init_app(app)
 
@@ -62,15 +67,19 @@ app.register_blueprint(student_bp)
 # Default Admin Seeding
 with app.app_context():
     db.create_all()
-    admin = User.query.filter_by(email="admin@gmail.com").first()
-    if admin is None:
-        admin = User(
-            email="admin@gmail.com",
-            role="admin"
-        )
-        admin.set_password("a1")
-        db.session.add(admin)
-        db.session.commit()
+    admin_email = os.getenv("ADMIN_EMAIL")
+    admin_password = os.getenv("ADMIN_PASSWORD")
+    if admin_email and admin_password:
+        admin = User.query.filter_by(email=admin_email).first()
+        if admin is None:
+            admin = User(
+                email=admin_email,
+                role="admin"
+            )
+            admin.set_password(admin_password)
+            db.session.add(admin)
+            db.session.commit()
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    debug_mode = os.getenv("FLASK_DEBUG", "False").lower() in ("true", "1", "yes")
+    app.run(debug=debug_mode)

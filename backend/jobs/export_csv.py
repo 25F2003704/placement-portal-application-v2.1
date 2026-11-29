@@ -2,7 +2,6 @@ import csv
 import os
 from datetime import datetime
 from celery_config import celery
-from database import db
 from models import Student, Application
 
 

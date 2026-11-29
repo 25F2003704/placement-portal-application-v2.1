@@ -237,3 +237,14 @@ frontend/.env
 # OS files
 .DS_Store
 Thumbs.db
+
+# Additional environment, database, key, and Celery runtime files
+.env.*
+!.env.example
+*.db
+*.sqlite
+*.sqlite3
+celerybeat-schedule*
+*.pem
+*.key
+*.crt
