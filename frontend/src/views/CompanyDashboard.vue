@@ -46,8 +46,8 @@
           </div>
           <div class="col-12 col-md-4">
             <div class="stat-card border-start border-warning border-4">
-              <span class="stat-label">Pending Applications</span>
-              <h4 class="stat-value text-warning">{{ stats.pending_applications || 0 }}</h4>
+              <span class="stat-label">Pending Drives</span>
+              <h4 class="stat-value text-warning">{{ stats.pending_drives || 0 }}</h4>
             </div>
           </div>
         </div>
@@ -191,8 +191,6 @@ const driveForm = reactive({
   application_deadline: ""
 })
 
-const closeModalBtn = ref(null)
-
 async function loadDashboard() {
   const [dashboard, driveResponse, applicantResponse] = await Promise.all([
     getCompanyDashboard(),
@@ -324,7 +322,7 @@ async function saveDrive() {
       application_deadline: ""
 
     })
-    closeModalBtn.value?.click()
+    document.querySelector('#createDriveModal .btn-close')?.click()
 
     await loadDashboard()
 
