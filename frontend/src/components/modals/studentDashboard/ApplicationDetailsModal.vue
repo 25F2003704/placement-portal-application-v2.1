@@ -1,91 +1,169 @@
 <template>
-  <div class="modal fade" id="applicationDetailsModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg">
-      <div v-if="selectedApp" class="modal-content">
-        <div class="modal-header bg-primary text-white">
-          <h5 class="modal-title mb-0">{{ selectedApp.company?.company_name }} — {{ selectedApp.drive?.title }}</h5>
-          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+  <EmergingDialog
+    :visible="visible && !!selectedApp"
+    :origin-rect="originRect"
+    max-width="760px"
+    @close="$emit('close')"
+  >
+    <template v-if="selectedApp">
+      <div class="modal-header modal-header-ink text-white d-flex align-items-center justify-content-between">
+        <div class="d-flex align-items-center gap-2">
+          <Briefcase :size="18" class="text-coral" />
+          <h5 class="modal-title fw-bold mb-0">
+            {{ selectedApp.company?.company_name }} — {{ selectedApp.drive?.title }}
+          </h5>
+        </div>
+        <button type="button" class="btn-close btn-close-white" aria-label="Close" @click="$emit('close')"></button>
+      </div>
+
+      <div class="p-4 overflow-y-auto" style="max-height: calc(100vh - 10rem);">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <span class="small text-muted">Applied on {{ formatDate(selectedApp.application?.applied_date) }}</span>
+          <StatusBadge :status="selectedApp.application?.status" />
         </div>
 
-        <div class="modal-body">
-          <div v-if="selectedApp.application?.status === 'Applied'" class="alert alert-info py-2">
-            <strong>Application Under Review:</strong> Your application is currently being evaluated.
-          </div>
-          <div v-else-if="selectedApp.application?.status === 'Shortlisted'" class="alert alert-warning py-2">
-            <strong>Shortlisted:</strong> Waiting for interview schedule.
-          </div>
-          <div v-else-if="selectedApp.application?.status === 'Interview Scheduled'" class="alert alert-primary py-2">
-            <strong>Interview Scheduled:</strong> Check details below.
-          </div>
-          <div v-else-if="selectedApp.application?.status === 'Selected'" class="alert alert-success py-2">
-            <strong>Congratulations!</strong> You have been selected.
-          </div>
-          <div v-else-if="selectedApp.application?.status === 'Rejected'" class="alert alert-danger py-2">
-            <strong>Application Rejected</strong>
-          </div>
+        <!-- Application Progress Timeline -->
+        <div class="detail-section mb-3">
+          <h6 class="fw-bold mb-3">Application Progress</h6>
+          <Timeline :value="progressEvents">
+            <template #content="{ item }">
+              <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2">
+                <span
+                  class="small fw-semibold"
+                  :class="{
+                    'text-dark': item.state === 'done' || item.state === 'active',
+                    'text-success': item.state === 'success',
+                    'text-danger': item.state === 'danger',
+                    'text-muted': item.state === 'pending',
+                  }"
+                >
+                  {{ item.status }}
+                </span>
+                <span v-if="item.detail" class="text-muted" style="font-size: 0.76rem;">
+                  {{ item.detail }}
+                </span>
+              </div>
+            </template>
+          </Timeline>
+        </div>
 
-          <div class="p-3 mb-3 border bg-light rounded">
-            <h6 class="fw-bold mb-2">Application Progress</h6>
-            <ul class="list-unstyled mb-0 small">
-              <li class="mb-1" :class="{ 'fw-bold text-primary': isStagePassed(selectedApp.application?.status, 'Applied') }">
-                Applied - Submitted on {{ formatDate(selectedApp.application?.applied_date) }}
-              </li>
-              <li class="mb-1" :class="{ 'fw-bold text-primary': isStagePassed(selectedApp.application?.status, 'Shortlisted') }">
-                Shortlisted - Profile Screening
-              </li>
-              <li class="mb-1" :class="{ 'fw-bold text-primary': isStagePassed(selectedApp.application?.status, 'Interview Scheduled') }">
-                Interview Round
-              </li>
-              <li :class="{ 'fw-bold text-success': selectedApp.application?.status === 'Selected', 'text-danger': selectedApp.application?.status === 'Rejected' }">
-                Final Outcome: {{ selectedApp.application?.status }}
-              </li>
-            </ul>
+        <!-- Interview Details -->
+        <div class="detail-section mb-3">
+          <h6 class="fw-bold mb-2 d-flex align-items-center gap-2">
+            <Calendar :size="16" class="text-coral" />
+            <span>Interview Details</span>
+          </h6>
+          <div v-if="!selectedApp.application?.interview_date" class="text-muted small">
+            No interview scheduled yet.
           </div>
-
-          <div class="p-3 mb-3 border rounded">
-            <h6 class="fw-bold mb-1">Interview Details</h6>
-            <div v-if="!selectedApp.application?.interview_date" class="text-muted small">
-              No interview scheduled yet.
+          <div v-else class="small d-flex flex-column gap-1">
+            <div><strong>Date:</strong> {{ formatDate(selectedApp.application?.interview_date) }}</div>
+            <div><strong>Time:</strong> {{ selectedApp.application?.interview_time }}</div>
+            <div>
+              <strong>Location / Link:</strong>
+              <span v-if="selectedApp.application?.interview_location" class="ms-1">
+                {{ selectedApp.application?.interview_location }}
+              </span>
+              <a
+                v-if="selectedApp.application?.meet_link"
+                :href="selectedApp.application?.meet_link"
+                target="_blank"
+                class="ms-1 text-coral fw-semibold"
+              >
+                Join Meeting
+              </a>
             </div>
-            <div v-else class="small">
-              <p class="mb-1"><strong>Date:</strong> {{ formatDate(selectedApp.application?.interview_date) }}</p>
-              <p class="mb-1"><strong>Time:</strong> {{ selectedApp.application?.interview_time }}</p>
-              <p class="mb-0">
-                <strong>Location / Link:</strong>
-                <span v-if="selectedApp.application?.interview_location" class="ms-1">{{ selectedApp.application?.interview_location }}</span>
-                <a v-if="selectedApp.application?.meet_link" :href="selectedApp.application?.meet_link" target="_blank" class="ms-1">Join Meeting</a>
-              </p>
-            </div>
-          </div>
-
-          <div class="p-3 border rounded">
-            <h6 class="fw-bold mb-1">Company Information</h6>
-            <p class="mb-1 small"><strong>HR Contact:</strong> {{ selectedApp.company?.hr_contact || 'N/A' }}</p>
-            <p class="mb-1 small"><strong>Email:</strong> {{ selectedApp.company?.email || 'N/A' }}</p>
-            <p class="mb-0 small" v-if="selectedApp.company?.website">
-              <strong>Website:</strong> <a :href="selectedApp.company?.website" target="_blank">{{ selectedApp.company?.website }}</a>
-            </p>
           </div>
         </div>
 
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+        <!-- Company Info -->
+        <div class="detail-section">
+          <h6 class="fw-bold mb-2 d-flex align-items-center gap-2">
+            <Building2 :size="16" class="text-coral" />
+            <span>Company Information</span>
+          </h6>
+          <div class="small d-flex flex-column gap-1">
+            <div><strong>HR Contact:</strong> {{ selectedApp.company?.hr_contact || "N/A" }}</div>
+            <div><strong>Email:</strong> {{ selectedApp.company?.email || "N/A" }}</div>
+            <div v-if="selectedApp.company?.website">
+              <strong>Website:</strong>
+              <a :href="selectedApp.company?.website" target="_blank" class="ms-1 text-coral">
+                {{ selectedApp.company?.website }}
+              </a>
+            </div>
+          </div>
         </div>
       </div>
-    </div>
-  </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-ink btn-sm px-3" @click="$emit('close')">Close</button>
+      </div>
+    </template>
+  </EmergingDialog>
 </template>
 
 <script setup>
-const props = defineProps({ selectedApp: Object });
+import { computed } from "vue";
+import { Briefcase, Calendar, Building2 } from "lucide-vue-next";
+import StatusBadge from "../../ui/StatusBadge.vue";
+import Timeline from "../../ui/Timeline.vue";
+import EmergingDialog from "../../ui/EmergingDialog.vue";
 
-const isStagePassed = (currentStatus, stage) => {
-  const stages = ['Applied', 'Shortlisted', 'Interview Scheduled', 'Selected'];
-  const currentIndex = stages.indexOf(currentStatus);
-  const targetIndex = stages.indexOf(stage);
-  if (currentIndex === -1 && currentStatus === 'Rejected') return targetIndex <= 1;
-  return currentIndex >= targetIndex;
-};
+const props = defineProps({
+  visible: { type: Boolean, default: false },
+  originRect: { type: Object, default: null },
+  selectedApp: Object,
+});
 
-const formatDate = (dateStr) => dateStr ? new Date(dateStr).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : 'N/A';
+defineEmits(["close"]);
+
+const formatDate = (dateStr) =>
+  dateStr ? new Date(dateStr).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }) : "N/A";
+
+const progressEvents = computed(() => {
+  const status = props.selectedApp?.application?.status || "Applied";
+  const appliedDate = formatDate(props.selectedApp?.application?.applied_date);
+  const interviewDate = props.selectedApp?.application?.interview_date
+    ? formatDate(props.selectedApp.application.interview_date)
+    : "Pending schedule";
+
+  const stages = ["Applied", "Shortlisted", "Interview Scheduled", "Selected"];
+  const idx = stages.indexOf(status);
+
+  const stateFor = (stageIndex) => {
+    if (status === "Rejected") {
+      if (stageIndex === 0) return "done";
+      if (stageIndex === 3) return "danger";
+      return "pending";
+    }
+    if (idx === stageIndex) {
+      return status === "Selected" ? "success" : "active";
+    }
+    return idx > stageIndex ? "done" : "pending";
+  };
+
+  return [
+    { status: "Applied", detail: `Submitted on ${appliedDate}`, state: stateFor(0) },
+    { status: "Shortlisted", detail: "Profile screening", state: stateFor(1) },
+    { status: "Interview Round", detail: interviewDate, state: stateFor(2) },
+    {
+      status: status === "Selected" ? "Selected" : status === "Rejected" ? "Rejected" : "Final Outcome",
+      detail: status === "Selected" ? "Offer confirmed" : status === "Rejected" ? "Not selected" : "Awaiting decision",
+      state: stateFor(3),
+    },
+  ];
+});
 </script>
+
+<style scoped>
+.modal-header-ink {
+  background: #2D3142;
+}
+
+.detail-section {
+  background: var(--portal-surface-subtle);
+  border: 1px solid var(--portal-border);
+  border-radius: var(--radius-md);
+  padding: 1rem;
+}
+</style>

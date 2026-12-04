@@ -1,79 +1,78 @@
 <!-- View Applicants Modal -->
- <template>
-    <div class="modal fade" id="applicantModal" tabindex="-1" aria-hidden="true">
-      <div class="modal-dialog modal-xl">
-        <div class="modal-content">
-          <div class="modal-header bg-primary text-white">
-            <h5 class="modal-title">
-              Applicants List {{ selectedDriveId ? `(Drive ID: ${selectedDriveId})` : '(All)' }}
-            </h5>
-            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+<template>
+  <EmergingDialog
+    :visible="visible"
+    :origin-rect="originRect"
+    max-width="1040px"
+    @close="emit('close')"
+  >
+    <div class="modal-header modal-header-ink text-white">
+      <div class="d-flex align-items-center gap-2">
+        <Users :size="18" class="text-coral" />
+        <h5 class="modal-title fw-bold mb-0">
+          Applicants List {{ selectedDriveId ? `(Drive #${selectedDriveId})` : "(All Drives)" }}
+        </h5>
+      </div>
+      <button type="button" class="btn-close btn-close-white" aria-label="Close" @click="emit('close')"></button>
+    </div>
+    <div class="modal-body p-4">
+          <div v-if="filteredApplicants.length === 0" class="text-center text-muted py-4">
+            No applicants found for this drive.
           </div>
-          <div class="modal-body">
-            <div class="table-responsive">
-              <table class="table table-bordered align-middle">
-                <thead class="table-light">
-                  <tr>
-                    <th>Student Name</th>
-                    <th>Branch</th>
-                    <th>CGPA</th>
-                    <th>Current Status</th>
-                    <th>Applied Date</th>
-                    <th>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-if="filteredApplicants.length === 0">
-                    <td colspan="6" class="text-center text-muted">No applicants found for this drive.</td>
-                  </tr>
-                  <tr v-for="applicant in filteredApplicants" :key="applicant.application_id">
-                    <td><strong>{{ applicant.student_name }}</strong></td>
-                    <td>{{ applicant.branch }}</td>
-                    <td>{{ applicant.cgpa }}</td>
-                    <td>
-                      <span class="badge" :class="{
-                        'bg-warning text-dark': applicant.status === 'Applied',
-                        'bg-info text-dark': applicant.status === 'Shortlisted',
-                        'bg-primary': applicant.status === 'Interview Scheduled',
-                        'bg-success': applicant.status === 'Selected',
-                        'bg-danger': applicant.status === 'Rejected'
-                      }">
-                        {{ applicant.status }}
-                      </span>
-                    </td>
-                    <td>{{ applicant.applied_date || 'N/A' }}</td>
-                    <td>
-                      <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#studentDetailsModal" @click="emit('viewApplicant',applicant)">
-                        View Details
-                      </button>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
+          <div v-else class="table-responsive">
+            <table class="table portal-table table-hover align-middle">
+              <thead>
+                <tr>
+                  <th>Student Name</th>
+                  <th>Branch</th>
+                  <th>CGPA</th>
+                  <th>Current Status</th>
+                  <th>Applied Date</th>
+                  <th class="text-end">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="applicant in filteredApplicants" :key="applicant.application_id">
+                  <td class="fw-semibold">{{ applicant.student_name }}</td>
+                  <td><span class="badge bg-light text-dark border">{{ applicant.branch }}</span></td>
+                  <td class="fw-semibold">{{ applicant.cgpa }}</td>
+                  <td><StatusBadge :status="applicant.status" /></td>
+                  <td class="text-muted">{{ applicant.applied_date || "N/A" }}</td>
+                  <td class="text-end">
+                    <button
+                      class="btn btn-sm btn-outline-primary"
+                      @click="emit('viewApplicant', applicant, $event)"
+                    >
+                      <Eye :size="14" />
+                      <span>Review</span>
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
-      </div>
-    </div>
+  </EmergingDialog>
 </template>
+
 <script setup>
-const {
-    selectedDriveId,
-    filteredApplicants
-} = defineProps({
+import { Users, Eye } from "lucide-vue-next";
+import StatusBadge from "../../ui/StatusBadge.vue";
+import EmergingDialog from "../../ui/EmergingDialog.vue";
 
-    selectedDriveId: Number,
-    filteredApplicants: Array
+const { visible, originRect, selectedDriveId, filteredApplicants } = defineProps({
+  visible: Boolean,
+  originRect: { type: Object, default: null },
+  selectedDriveId: Number,
+  filteredApplicants: Array,
+});
 
-})
-
-const emit = defineEmits([
-
-    "viewApplicant"
-
-])
-
-
-
-
+const emit = defineEmits(["viewApplicant", "close"]);
 </script>
+
+<style scoped>
+.modal-header-ink {
+  background: #2D3142;
+  border-bottom: 1px solid rgba(191, 192, 192, 0.2);
+}
+</style>

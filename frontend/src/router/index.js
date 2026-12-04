@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from "vue-router"
 
+import HeroView from "../views/HeroView.vue"
 import LoginView from "../views/LoginView.vue"
 import StudentRegisterView from "../views/StudentRegisterView.vue"
 import CompanyRegisterView from "../views/CompanyRegisterView.vue"
@@ -10,7 +11,8 @@ const routes = [
 
   {
     path: "/",
-    redirect: "/login"
+    name: "Home",
+    component: HeroView
   },
 
   {
