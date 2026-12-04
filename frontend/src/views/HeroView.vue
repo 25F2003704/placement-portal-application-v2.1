@@ -385,8 +385,10 @@ import GhostFibers from "../components/ui/GhostFibers.vue";
 import PlacePathLogo from "../components/ui/PlacePathLogo.vue";
 import OrganicButton from "../components/ui/OrganicButton.vue";
 import { login as loginUser, registerStudent, registerCompany } from "../services/api";
+import { useFiberTransition } from "../composables/useFiberTransition";
 
 const router = useRouter();
+const { triggerFiberTransition } = useFiberTransition();
 
 const authMode = ref("login"); // 'login' | 'student' | 'company'
 const email = ref("");
@@ -470,9 +472,18 @@ async function handleLogin() {
       localStorage.setItem("role", response.role);
       localStorage.setItem("user_id", response.user_id);
 
-      if (response.role === "student") router.push("/student-dashboard");
-      else if (response.role === "company") router.push("/company-dashboard");
-      else if (response.role === "admin") router.push("/admin-dashboard");
+      const targetPath =
+        response.role === "student"
+          ? "/student-dashboard"
+          : response.role === "company"
+          ? "/company-dashboard"
+          : response.role === "admin"
+          ? "/admin-dashboard"
+          : null;
+
+      if (targetPath) {
+        await triggerFiberTransition(() => router.push(targetPath));
+      }
     }
   } catch (err) {
     success.value = false;

@@ -1,12 +1,13 @@
 <template>
   <router-view v-slot="{ Component, route }">
-    <Transition :name="transitionName" mode="out-in">
+    <Transition :name="fiberTransitionActive ? '' : transitionName" :mode="fiberTransitionActive ? undefined : 'out-in'">
       <component :is="Component" :key="route.path" />
     </Transition>
   </router-view>
   <ToastContainer />
   <ConfirmModal />
   <CornerBolt v-if="!isStudentDashboard" />
+  <FiberTransitionOverlay />
 </template>
 
 <script setup>
@@ -15,9 +16,12 @@ import { useRouter, useRoute } from "vue-router";
 import ToastContainer from "./components/ui/ToastContainer.vue";
 import ConfirmModal from "./components/ui/ConfirmModal.vue";
 import CornerBolt from "./components/ui/CornerBolt.vue";
+import FiberTransitionOverlay from "./components/ui/FiberTransitionOverlay.vue";
 import { initBoltFetchTracker } from "./composables/useBoltStatus";
+import { useFiberTransition } from "./composables/useFiberTransition";
 
 initBoltFetchTracker();
+const { fiberTransitionActive } = useFiberTransition();
 
 const route = useRoute();
 const isStudentDashboard = computed(() => route.path === "/student-dashboard");

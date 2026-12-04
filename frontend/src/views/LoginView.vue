@@ -110,6 +110,9 @@ import AuthLayout from "../components/ui/AuthLayout.vue";
 import OrganicButton from "../components/ui/OrganicButton.vue";
 import TypingText from "../components/ui/TypingText.vue";
 import { login as loginUser } from "../services/api";
+import { useFiberTransition } from "../composables/useFiberTransition";
+
+const { triggerFiberTransition } = useFiberTransition();
 
 export default {
   name: "LoginView",
@@ -150,12 +153,17 @@ export default {
           localStorage.setItem("role", response.role);
           localStorage.setItem("user_id", response.user_id);
 
-          if (response.role === "student") {
-            this.$router.push("/student-dashboard");
-          } else if (response.role === "company") {
-            this.$router.push("/company-dashboard");
-          } else if (response.role === "admin") {
-            this.$router.push("/admin-dashboard");
+          const targetPath =
+            response.role === "student"
+              ? "/student-dashboard"
+              : response.role === "company"
+              ? "/company-dashboard"
+              : response.role === "admin"
+              ? "/admin-dashboard"
+              : null;
+
+          if (targetPath) {
+            await triggerFiberTransition(() => this.$router.push(targetPath));
           }
         }
       } catch (err) {
