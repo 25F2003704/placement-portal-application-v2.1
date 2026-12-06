@@ -112,7 +112,7 @@
           </div>
 
           <div class="col-12 col-lg-5 stagger-item" style="--stagger-i: 2;">
-            <div class="portal-card p-3 p-md-4 h-100">
+            <div class="portal-card p-3 p-md-4 h-100 d-flex flex-column">
               <div class="d-flex justify-content-between align-items-center mb-3">
                 <h6 class="section-title mb-0">Needs Attention</h6>
                 <span class="badge bg-coral-soft portal-badge">
@@ -120,7 +120,7 @@
                 </span>
               </div>
 
-              <div v-if="pendingCompanies.length === 0 && pendingDrives.length === 0" class="text-center py-4 text-muted small">
+              <div v-if="pendingCompanies.length === 0 && pendingDrives.length === 0" class="text-center py-4 my-auto text-muted small">
                 <CheckCircle2 :size="24" class="text-success mb-2" />
                 <div class="fw-semibold text-dark">All caught up</div>
                 <div>No companies or drives waiting for approval right now.</div>
@@ -130,17 +130,34 @@
                 <div
                   v-for="company in pendingCompanies.slice(0, 3)"
                   :key="`pc-${company.id}`"
-                  class="approval-item d-flex flex-wrap align-items-center justify-content-between gap-2"
+                  class="approval-item d-flex align-items-center justify-content-between gap-2"
                 >
                   <div class="min-w-0">
-                    <span class="badge bg-light text-secondary border me-2" style="font-size: 0.68rem;">Company</span>
-                    <strong class="small">{{ company.company_name }}</strong>
+                    <div class="d-flex align-items-center gap-2 min-w-0">
+                      <span class="badge bg-light text-secondary border flex-shrink-0" style="font-size: 0.68rem;">Company</span>
+                      <strong class="small text-truncate">{{ company.company_name }}</strong>
+                    </div>
+                    <div v-if="company.email" class="text-muted text-truncate" style="font-size: 0.72rem;">
+                      {{ company.email }}
+                    </div>
                   </div>
                   <div class="d-flex gap-1 flex-shrink-0">
-                    <button class="btn btn-success btn-sm" @click="approve(company.id)">
+                    <button
+                      type="button"
+                      class="btn btn-success btn-sm"
+                      title="Approve company"
+                      :aria-label="`Approve ${company.company_name}`"
+                      @click="approve(company.id)"
+                    >
                       <Check :size="13" />
                     </button>
-                    <button class="btn btn-outline-danger btn-sm" @click="reject(company.id)">
+                    <button
+                      type="button"
+                      class="btn btn-outline-danger btn-sm"
+                      title="Reject company"
+                      :aria-label="`Reject ${company.company_name}`"
+                      @click="reject(company.id)"
+                    >
                       <X :size="13" />
                     </button>
                   </div>
@@ -149,17 +166,34 @@
                 <div
                   v-for="item in pendingDrives.slice(0, 3)"
                   :key="`pd-${item.drive.id}`"
-                  class="approval-item d-flex flex-wrap align-items-center justify-content-between gap-2"
+                  class="approval-item d-flex align-items-center justify-content-between gap-2"
                 >
                   <div class="min-w-0">
-                    <span class="badge bg-coral-soft me-2" style="font-size: 0.68rem;">Drive</span>
-                    <strong class="small">{{ item.drive.title }}</strong>
+                    <div class="d-flex align-items-center gap-2 min-w-0">
+                      <span class="badge bg-coral-soft flex-shrink-0" style="font-size: 0.68rem;">Drive</span>
+                      <strong class="small text-truncate">{{ item.drive.title }}</strong>
+                    </div>
+                    <div v-if="item.company?.company_name" class="text-muted text-truncate" style="font-size: 0.72rem;">
+                      {{ item.company.company_name }}
+                    </div>
                   </div>
                   <div class="d-flex gap-1 flex-shrink-0">
-                    <button class="btn btn-success btn-sm" @click="approveDriveAction(item.drive.id)">
+                    <button
+                      type="button"
+                      class="btn btn-success btn-sm"
+                      title="Approve drive"
+                      :aria-label="`Approve ${item.drive.title}`"
+                      @click="approveDriveAction(item.drive.id)"
+                    >
                       <Check :size="13" />
                     </button>
-                    <button class="btn btn-outline-danger btn-sm" @click="rejectDriveAction(item.drive.id)">
+                    <button
+                      type="button"
+                      class="btn btn-outline-danger btn-sm"
+                      title="Reject drive"
+                      :aria-label="`Reject ${item.drive.title}`"
+                      @click="rejectDriveAction(item.drive.id)"
+                    >
                       <X :size="13" />
                     </button>
                   </div>
@@ -169,43 +203,110 @@
           </div>
         </div>
 
-        <!-- Bento Row 2: Conversion Donut + Pipeline (Left) & Recent Applications Table (Right) -->
+        <!-- DigiAssetTrack Middle Strip: Dual Verification & Portal Health Cards -->
+        <div class="row g-4 mb-4 align-items-stretch">
+          <div class="col-12 col-md-6 stagger-item" style="--stagger-i: 3;">
+            <div class="portal-card p-3 p-md-4 d-flex align-items-center gap-3 h-100">
+              <svg width="64" height="64" viewBox="0 0 80 80" class="flex-shrink-0">
+                <circle cx="40" cy="40" r="32" fill="none" stroke="#dfe3ea" stroke-width="8" />
+                <circle
+                  cx="40"
+                  cy="40"
+                  r="32"
+                  fill="none"
+                  stroke="#059669"
+                  stroke-width="8"
+                  stroke-linecap="round"
+                  :stroke-dasharray="201.06"
+                  :stroke-dashoffset="201.06 * (1 - conversionRate / 100)"
+                  transform="rotate(-90 40 40)"
+                  style="transition: stroke-dashoffset 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);"
+                />
+                <text x="40" y="45" text-anchor="middle" fill="#1E293B" font-size="14" font-weight="700">
+                  {{ conversionRate }}%
+                </text>
+              </svg>
+              <div class="min-w-0">
+                <div class="text-muted small">Placement Conversion</div>
+                <div class="fw-bold text-dark">Active Screening &amp; Offers</div>
+                <div class="text-muted" style="font-size: 0.76rem;">
+                  {{ conversionRate }}% of {{ applications.length }} applications progressed beyond Applied
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-12 col-md-6 stagger-item" style="--stagger-i: 4;">
+            <div class="portal-card p-3 p-md-4 d-flex flex-wrap align-items-center justify-content-between gap-3 h-100">
+              <div class="d-flex align-items-center gap-2">
+                <span class="badge portal-badge" style="background: rgba(16, 185, 129, 0.14); color: #047857;">
+                  <CheckCircle2 :size="13" />
+                  <span>{{ pendingCompanies.length + pendingDrives.length === 0 ? "Queue Clear" : "Action Needed" }}</span>
+                </span>
+                <span class="fw-bold small text-dark">Governance &amp; Audit</span>
+              </div>
+              <div class="text-muted small">
+                {{ stats.total_students || 0 }} students · {{ stats.total_companies || 0 }} companies · {{ stats.total_drives || 0 }} drives
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- DigiAssetTrack Bottom 3-Column Analytics Row -->
         <div class="row g-4 align-items-stretch">
-          <div class="col-12 col-lg-4 stagger-item" style="--stagger-i: 3;">
+          <!-- Col 1: Where Applications Stand (Donut + Legend) -->
+          <div class="col-12 col-lg-4 stagger-item" style="--stagger-i: 4;">
             <div class="portal-card p-3 p-md-4 h-100">
               <div class="d-flex justify-content-between align-items-center mb-3">
-                <h6 class="section-title mb-0">Pipeline Breakdown</h6>
+                <h6 class="section-title mb-0">Where Applications Stand</h6>
                 <span class="small text-muted">{{ applications.length }} Total</span>
               </div>
-
-              <div class="d-flex align-items-center gap-3 mb-3 pb-3 border-bottom border-secondary border-opacity-10">
-                <svg width="78" height="78" viewBox="0 0 80 80" class="flex-shrink-0">
-                  <circle cx="40" cy="40" r="32" fill="none" stroke="rgba(148, 163, 184, 0.24)" stroke-width="8" />
+              <div class="d-flex align-items-center gap-3">
+                <svg width="108" height="108" viewBox="0 0 80 80" class="flex-shrink-0">
+                  <circle cx="40" cy="40" r="30" fill="none" stroke="#dfe3ea" stroke-width="10" />
                   <circle
                     cx="40"
                     cy="40"
-                    r="32"
+                    r="30"
                     fill="none"
                     stroke="#EF8354"
-                    stroke-width="8"
+                    stroke-width="10"
                     stroke-linecap="round"
-                    :stroke-dasharray="201.06"
-                    :stroke-dashoffset="201.06 * (1 - conversionRate / 100)"
+                    :stroke-dasharray="188.5"
+                    :stroke-dashoffset="188.5 * (1 - conversionRate / 100)"
                     transform="rotate(-90 40 40)"
-                    style="transition: stroke-dashoffset 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);"
                   />
-                  <text x="40" y="44" text-anchor="middle" fill="#1E293B" font-size="14" font-weight="700">
-                    {{ conversionRate }}%
+                  <text x="40" y="38" text-anchor="middle" fill="#1E293B" font-size="13" font-weight="800">
+                    {{ applications.length }}
+                  </text>
+                  <text x="40" y="50" text-anchor="middle" fill="#64748B" font-size="7" font-weight="600">
+                    apps
                   </text>
                 </svg>
-                <div>
-                  <div class="fw-semibold small text-dark">Conversion Rate</div>
-                  <div class="text-muted" style="font-size: 0.75rem;">
-                    Shortlisted, interviewed, or selected out of all applications.
+                <div class="d-flex flex-column gap-1 flex-grow-1 min-w-0">
+                  <div
+                    v-for="stage in pipelineBreakdown"
+                    :key="`leg-${stage.label}`"
+                    class="d-flex align-items-center justify-content-between small"
+                  >
+                    <span class="d-inline-flex align-items-center gap-2 text-truncate">
+                      <span class="bento-dot" :style="{ backgroundColor: stage.color }"></span>
+                      <span class="text-dark text-truncate">{{ stage.label }}</span>
+                    </span>
+                    <strong class="text-dark ms-2">{{ stage.count }}</strong>
                   </div>
                 </div>
               </div>
+            </div>
+          </div>
 
+          <!-- Col 2: By Stage (Horizontal Breakdown Bars) -->
+          <div class="col-12 col-lg-4 stagger-item" style="--stagger-i: 5;">
+            <div class="portal-card p-3 p-md-4 h-100">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="section-title mb-0">By Stage</h6>
+                <span class="small text-muted">Share %</span>
+              </div>
               <div class="d-flex flex-column gap-2">
                 <div v-for="stage in pipelineBreakdown" :key="stage.label">
                   <div class="d-flex justify-content-between small mb-1">
@@ -223,42 +324,37 @@
             </div>
           </div>
 
-          <div class="col-12 col-lg-8 stagger-item" style="--stagger-i: 4;">
+          <!-- Col 3: Recent Applications Feed -->
+          <div class="col-12 col-lg-4 stagger-item" style="--stagger-i: 6;">
             <div class="portal-card p-3 p-md-4 h-100">
               <div class="d-flex justify-content-between align-items-center mb-3">
-                <h6 class="section-title mb-0">Recent Applications</h6>
+                <h6 class="section-title mb-0">Recent Activity</h6>
                 <button type="button" class="btn btn-outline-ink btn-sm" @click="switchTab('applications')">
-                  View All ({{ applications.length }})
+                  All ({{ applications.length }})
                 </button>
               </div>
               <div v-if="applications.length === 0" class="text-center text-muted small py-4">
                 No applications submitted yet.
               </div>
-              <div v-else class="table-responsive">
-                <table class="table portal-table table-hover align-middle">
-                  <thead>
-                    <tr>
-                      <th>Student</th>
-                      <th>Role</th>
-                      <th>Company</th>
-                      <th>Status</th>
-                      <th class="text-end">View</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr v-for="app in applications.slice(0, 5)" :key="`recent-${app.id}`">
-                      <td class="fw-semibold">{{ app.student?.name }}</td>
-                      <td>{{ app.drive?.title }}</td>
-                      <td class="text-muted">{{ app.company?.company_name }}</td>
-                      <td><StatusBadge :status="app.application?.status" /></td>
-                      <td class="text-end">
-                        <button class="btn btn-outline-ink btn-sm" @click="openApplicationDetails(app, $event)">
-                          <Eye :size="13" />
-                        </button>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
+              <div v-else class="d-flex flex-column gap-2">
+                <div
+                  v-for="app in applications.slice(0, 4)"
+                  :key="`recent-${app.id}`"
+                  class="approval-item d-flex flex-wrap align-items-center justify-content-between gap-2"
+                >
+                  <div class="min-w-0 flex-grow-1">
+                    <div class="fw-semibold small text-truncate text-dark">{{ app.student?.name }}</div>
+                    <div class="text-muted text-truncate" style="font-size: 0.72rem;">
+                      {{ app.drive?.title }} · {{ app.company?.company_name }}
+                    </div>
+                  </div>
+                  <div class="d-flex align-items-center gap-2 flex-shrink-0 ms-auto">
+                    <StatusBadge :status="app.application?.status" />
+                    <button class="btn btn-outline-ink btn-sm" @click="openApplicationDetails(app, $event)">
+                      <Eye :size="13" />
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -918,7 +1014,7 @@ onMounted(() => {
 
 .funnel-track {
   height: 8px;
-  background: rgba(148, 163, 184, 0.22);
+  background: #dfe3ea;
   border-radius: 999px;
   overflow: hidden;
 }

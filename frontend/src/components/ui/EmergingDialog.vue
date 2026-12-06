@@ -128,9 +128,9 @@ onBeforeUnmount(() => {
 }
 
 .emerging-backdrop.is-backdrop-visible {
-  background: rgba(6, 8, 14, 0.64);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: rgba(8, 12, 20, 0.34);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
 }
 
 .emerging-dialog-box {
@@ -149,6 +149,26 @@ onBeforeUnmount(() => {
   flex-direction: column;
 }
 
+.emerging-dialog-box.is-scrollable :deep(.modal-header),
+.emerging-dialog-box.is-scrollable :deep(.modal-footer) {
+  flex-shrink: 0;
+}
+
+.emerging-dialog-box.is-scrollable :deep(form) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.emerging-dialog-box.is-scrollable :deep(.modal-body) {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .theme-light {
   background: #FFFFFF;
   color: var(--sunset-ink, #2D3142);
@@ -157,28 +177,29 @@ onBeforeUnmount(() => {
 }
 
 .theme-dark {
-  --portal-surface: rgba(16, 21, 33, 0.8);
-  --portal-surface-subtle: rgba(255, 255, 255, 0.045);
-  --portal-border: rgba(255, 255, 255, 0.12);
+  color-scheme: dark;
+  --portal-surface: rgba(18, 24, 38, 0.42);
+  --portal-surface-subtle: rgba(255, 255, 255, 0.065);
+  --portal-border: rgba(255, 255, 255, 0.14);
   --portal-text: #f1f5f9;
-  --portal-muted: #94a3b8;
-  background: rgba(16, 21, 33, 0.8);
-  backdrop-filter: blur(24px) saturate(140%);
-  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  --portal-muted: #cbd5e1;
+  background: rgba(18, 24, 38, 0.44);
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
   color: #f1f5f9;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 24px 60px -16px rgba(0, 0, 0, 0.75);
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 20px 52px -16px rgba(0, 0, 0, 0.55);
 }
 
 .theme-dark :deep(.modal-header-ink) {
-  background: rgba(255, 255, 255, 0.04);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.05);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .theme-dark :deep(.modal-footer) {
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .theme-dark :deep(.text-dark) {
@@ -198,9 +219,28 @@ onBeforeUnmount(() => {
 
 .theme-dark :deep(.form-control),
 .theme-dark :deep(.form-select) {
-  background-color: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.14);
+  color-scheme: dark;
+  background-color: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.16);
   color: #f1f5f9;
+}
+
+.theme-dark :deep(.form-control::placeholder) {
+  color: #94a3b8;
+}
+
+.theme-dark :deep(.form-control:focus),
+.theme-dark :deep(.form-select:focus) {
+  background-color: rgba(255, 255, 255, 0.11);
+  border-color: rgba(239, 131, 84, 0.65);
+  box-shadow: none;
+  color: #ffffff;
+}
+
+.theme-dark :deep(input[type="number"]::-webkit-inner-spin-button),
+.theme-dark :deep(input[type="number"]::-webkit-outer-spin-button) {
+  opacity: 0.45;
+  background: transparent;
 }
 
 .theme-dark :deep(.form-select option) {

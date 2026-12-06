@@ -176,8 +176,8 @@ onBeforeUnmount(() => {
 .ac-input {
   padding-left: 2.2rem;
   padding-right: 2rem;
-  background: rgba(255, 255, 255, 0.55);
-  border: 1px solid rgba(148, 163, 184, 0.32);
+  background: #ebedf2;
+  border: 1px solid #d5dbe4;
   color: #1e293b;
   border-radius: 10px;
   font-size: 0.84rem;
@@ -190,8 +190,8 @@ onBeforeUnmount(() => {
 }
 
 .ac-input:focus {
-  background: rgba(255, 255, 255, 0.88);
-  border-color: rgba(239, 131, 84, 0.7);
+  background: #ffffff;
+  border-color: var(--sunset-coral);
   color: #0f172a;
   box-shadow: none;
 }
@@ -219,10 +219,8 @@ onBeforeUnmount(() => {
   left: 0;
   right: 0;
   z-index: 1080;
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(22px) saturate(140%);
-  -webkit-backdrop-filter: blur(22px) saturate(140%);
-  border: 1px solid rgba(148, 163, 184, 0.32);
+  background: #f8f9fb;
+  border: 1px solid #d5dbe4;
   border-radius: 12px;
   overflow: hidden;
 }
@@ -236,7 +234,7 @@ onBeforeUnmount(() => {
 .ac-group + .ac-group {
   margin-top: 0.35rem;
   padding-top: 0.35rem;
-  border-top: 1px solid rgba(148, 163, 184, 0.2);
+  border-top: 1px solid #e2e6ed;
 }
 
 .ac-category-header {

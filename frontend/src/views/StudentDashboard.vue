@@ -32,42 +32,109 @@
     <input type="file" ref="resumeInput" class="d-none" accept=".pdf" @change="handleFileUpload" />
 
     <Transition name="gooey-tab" mode="out-in">
-      <!-- OVERVIEW: Finexy + DigiAssetTrack + Jobie Bento -->
+      <!-- OVERVIEW: Finexy + Jobie Student Workspace -->
       <div v-if="activeSection === 'overview'" key="overview">
         <!-- Greeting Header -->
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4 stagger-item" style="--stagger-i: 0;">
           <div class="min-w-0">
             <h3 class="bento-greeting-title mb-1">{{ greetingPrefix }}, {{ student.name || "Student" }}</h3>
             <p class="bento-greeting-sub mb-0">
-              {{ student.branch || "Branch N/A" }} · CGPA {{ student.cgpa ?? "N/A" }} ·
-              <span :class="student.resume_uploaded ? 'text-success' : 'text-warning'">
-                {{ student.resume_uploaded ? "Resume Ready" : "Resume Missing" }}
-              </span>
+              Stay on top of your applications, monitor interview progress, and discover drives.
             </p>
           </div>
-          <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
-            <button @click="openEditProfile($event)" class="btn btn-outline-ink btn-sm px-3 py-2 text-nowrap">
-              <Pencil :size="14" />
-              <span>Edit Profile</span>
+          <div class="d-flex flex-wrap align-items-center gap-3 flex-shrink-0">
+            <button type="button" class="btn-pill-circle" @click="openEditProfile($event)">
+              <span class="pill-body"><Pencil :size="13" /> Edit Profile</span>
+              <span class="pill-orb"><ChevronRight :size="14" /></span>
             </button>
-            <button @click="triggerResumeUpload" class="btn btn-primary btn-sm px-3 py-2 text-nowrap">
-              <Upload :size="14" />
-              <span>{{ student.resume_uploaded ? "Update Resume" : "Upload Resume" }}</span>
+            <button type="button" class="btn-pill-circle is-coral" @click="triggerResumeUpload">
+              <span class="pill-body">
+                <Upload :size="13" />
+                {{ student.resume_uploaded ? "Update Resume" : "Upload Resume" }}
+              </span>
+              <span class="pill-orb"><ChevronRight :size="14" /></span>
             </button>
           </div>
         </div>
 
-        <!-- Bento Row 1: Segmented Application Hub (Left) + 2x2 Asymmetric KPI Bento (Right) -->
+        <!-- Initial Skeleton Placeholder -->
+        <div v-if="isInitialLoading" class="row g-4 mb-4">
+          <div class="col-12 col-lg-4">
+            <div class="portal-card p-4 skeleton-card" style="height: 270px;"></div>
+          </div>
+          <div class="col-12 col-lg-4">
+            <div class="kpi-bento-grid" style="height: 270px;">
+              <div class="portal-card skeleton-card"></div>
+              <div class="portal-card skeleton-card"></div>
+              <div class="portal-card skeleton-card"></div>
+              <div class="portal-card skeleton-card"></div>
+            </div>
+          </div>
+          <div class="col-12 col-lg-4">
+            <div class="portal-card p-4 skeleton-card" style="height: 270px;"></div>
+          </div>
+        </div>
+
+        <template v-else>
+        <!-- Upcoming Interview Strip -->
+        <div
+          v-if="nextInterview"
+          class="portal-card p-3 px-md-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3 interview-strip stagger-item"
+          style="--stagger-i: 0;"
+        >
+          <div class="d-flex align-items-center gap-3 min-w-0">
+            <span class="interview-strip-icon flex-shrink-0">
+              <Calendar :size="18" />
+            </span>
+            <div class="min-w-0">
+              <div class="d-flex align-items-center gap-2 flex-wrap">
+                <span class="badge bg-info-subtle text-info-emphasis portal-badge">Upcoming Interview</span>
+                <span class="fw-bold text-dark text-truncate">
+                  {{ nextInterview.company?.company_name }} · {{ nextInterview.drive?.title }}
+                </span>
+              </div>
+              <div class="small text-muted d-flex flex-wrap align-items-center gap-3 mt-1">
+                <span class="d-inline-flex align-items-center gap-1">
+                  <Clock :size="13" />
+                  {{ formatDate(nextInterview.application?.interview_date) }}
+                  <template v-if="nextInterview.application?.interview_time">
+                    · {{ nextInterview.application.interview_time }}
+                  </template>
+                </span>
+                <span v-if="nextInterview.application?.interview_location" class="d-inline-flex align-items-center gap-1">
+                  <MapPin :size="13" />
+                  {{ nextInterview.application.interview_location }}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="d-flex align-items-center gap-2 flex-shrink-0">
+            <a
+              v-if="nextInterview.application?.meet_link"
+              :href="nextInterview.application.meet_link"
+              target="_blank"
+              rel="noopener"
+              class="btn btn-primary btn-sm px-3"
+            >
+              <Video :size="14" />
+              <span>Join Meet</span>
+            </a>
+            <button type="button" class="btn btn-outline-ink btn-sm px-3" @click="openApplicationDetails(nextInterview, $event)">
+              View Details
+            </button>
+          </div>
+        </div>
+
+        <!-- Finexy Row 1: 3-Column Bento (Student Pass | 2x2 Coral-Accent KPIs | Stage Bar Chart) -->
         <div class="row g-4 mb-4 align-items-stretch">
-          <div class="col-12 col-lg-7 stagger-item" style="--stagger-i: 1;">
+          <!-- Col 1: Student Pass & Mini Info Tiles -->
+          <div class="col-12 col-lg-4 stagger-item" style="--stagger-i: 1;">
             <div class="portal-card p-3 p-md-4 h-100 d-flex flex-column justify-content-between gap-3">
-              <div class="d-flex flex-wrap align-items-start justify-content-between gap-2">
+              <div class="d-flex align-items-start justify-content-between gap-2">
                 <div>
-                  <span class="stat-label mb-1">Application Progress</span>
-                  <div class="d-flex align-items-baseline gap-2">
-                    <span class="bento-big-stat">{{ stats.total || 0 }}</span>
-                    <span class="small text-muted">total submissions</span>
-                  </div>
+                  <span class="stat-label mb-1">Total Applications</span>
+                  <div class="bento-big-stat">{{ stats.total || 0 }}</div>
                 </div>
                 <span
                   class="badge portal-badge"
@@ -75,95 +142,211 @@
                 >
                   <FileCheck2 v-if="student.resume_uploaded" :size="12" />
                   <AlertCircle v-else :size="12" />
-                  <span>{{ student.resume_uploaded ? "PDF Verified" : "Upload PDF" }}</span>
+                  <span>{{ student.resume_uploaded ? "PDF Ready" : "No PDF" }}</span>
                 </span>
               </div>
 
-              <div class="bento-subtile-grid">
-                <div
-                  v-for="stage in studentStageBreakdown"
-                  :key="stage.label"
-                  class="bento-subtile"
-                  role="button"
-                  tabindex="0"
-                  @click="switchSection('applications')"
-                  @keydown.enter="switchSection('applications')"
-                >
-                  <div class="d-flex align-items-center justify-content-between mb-1">
-                    <span class="bento-subtile-val">{{ stage.count }}</span>
-                    <span class="bento-dot" :style="{ backgroundColor: stage.color }"></span>
-                  </div>
-                  <div class="bento-subtile-label">{{ stage.label }}</div>
-                </div>
+              <div class="d-flex gap-2">
+                <button type="button" class="btn btn-ink btn-sm flex-fill" @click="switchSection('companies')">
+                  Browse Drives
+                </button>
+                <button type="button" class="btn btn-outline-ink btn-sm flex-fill" @click="switchSection('applications')">
+                  Track All
+                </button>
               </div>
 
-              <div>
-                <div class="bento-multiseg-bar">
-                  <div
-                    v-for="stage in studentStageBreakdown"
-                    :key="`bar-${stage.label}`"
-                    class="bento-multiseg-fill"
-                    :style="{ width: `${stage.pct}%`, backgroundColor: stage.color }"
-                  ></div>
+              <div class="row g-2">
+                <div class="col-5 d-flex">
+                  <div class="bento-subtile p-2 h-100 w-100">
+                    <div class="bento-subtile-label mt-0 mb-1">Branch</div>
+                    <div class="fw-bold small text-dark">{{ student.branch || "N/A" }}</div>
+                  </div>
+                </div>
+                <div class="col-3 d-flex">
+                  <div class="bento-subtile p-2 h-100 w-100">
+                    <div class="bento-subtile-label mt-0 mb-1">CGPA</div>
+                    <div class="fw-bold small text-dark">{{ student.cgpa ?? "N/A" }}</div>
+                  </div>
+                </div>
+                <div class="col-4 d-flex">
+                  <div class="bento-subtile p-2 h-100 w-100">
+                    <div class="bento-subtile-label mt-0 mb-1">Phone</div>
+                    <div class="fw-bold small text-dark text-truncate">{{ student.contact || "N/A" }}</div>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
 
-          <div class="col-12 col-lg-5">
-            <div class="row g-3 h-100">
-              <div class="col-6 stagger-item" style="--stagger-i: 2;">
-                <StatCard class="kpi-coral-hero" label="Active Companies" :value="companies.length" :icon="Building2" />
+          <!-- Col 2: 2x2 Asymmetric KPI Grid -->
+          <div class="col-12 col-lg-4">
+            <div class="kpi-bento-grid h-100">
+              <div class="d-flex stagger-item" style="--stagger-i: 2;">
+                <StatCard class="kpi-coral-hero w-100 h-100" label="Companies" :value="companies.length" :icon="Building2" />
               </div>
-              <div class="col-6 stagger-item" style="--stagger-i: 3;">
-                <StatCard label="Pending" :value="stats.pending || 0" :icon="Clock" tone="warning" />
+              <div class="d-flex stagger-item" style="--stagger-i: 3;">
+                <StatCard class="w-100 h-100" label="Pending" :value="stats.pending || 0" :icon="Clock" tone="warning" />
               </div>
-              <div class="col-6 stagger-item" style="--stagger-i: 4;">
-                <StatCard label="Shortlisted" :value="stats.shortlisted || 0" :icon="Sparkles" tone="coral" />
+              <div class="d-flex stagger-item" style="--stagger-i: 4;">
+                <StatCard class="w-100 h-100" label="Shortlisted" :value="stats.shortlisted || 0" :icon="Sparkles" tone="coral" />
               </div>
-              <div class="col-6 stagger-item" style="--stagger-i: 5;">
-                <StatCard label="Selected" :value="stats.selected || 0" :icon="CheckCircle2" tone="success" />
+              <div class="d-flex stagger-item" style="--stagger-i: 5;">
+                <StatCard class="w-100 h-100" label="Selected" :value="stats.selected || 0" :icon="CheckCircle2" tone="success" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Col 3: Interactive Circular Donut Chart -->
+          <div class="col-12 col-lg-4 stagger-item" style="--stagger-i: 3;">
+            <div class="portal-card p-3 p-md-4 h-100 d-flex flex-column justify-content-between gap-2">
+              <div class="d-flex justify-content-between align-items-center">
+                <div>
+                  <h6 class="section-title mb-0">Application Stages</h6>
+                  <span class="text-muted" style="font-size: 0.72rem;">Hover a slice for details</span>
+                </div>
+                <span class="badge bg-light text-secondary border portal-badge">{{ applications.length }} Total</span>
+              </div>
+
+              <div class="d-flex align-items-center gap-3 my-1">
+                <svg
+                  width="116"
+                  height="116"
+                  viewBox="0 0 100 100"
+                  class="flex-shrink-0 stage-donut-svg"
+                  @mouseleave="hoveredStage = null"
+                >
+                  <circle cx="50" cy="50" r="36" fill="none" stroke="#dfe3ea" stroke-width="10" />
+                  <!-- Visible animated arcs (pointer-events: none so stroke-width change never jitters hit-testing) -->
+                  <circle
+                    v-for="seg in donutSegments"
+                    :key="`arc-${seg.label}`"
+                    cx="50"
+                    cy="50"
+                    r="36"
+                    fill="none"
+                    :stroke="seg.color"
+                    :stroke-width="hoveredStage === seg.label ? 13 : 10"
+                    stroke-linecap="butt"
+                    :stroke-dasharray="`${seg.dash} ${226.19 - seg.dash}`"
+                    :stroke-dashoffset="seg.offset"
+                    transform="rotate(-90 50 50)"
+                    class="stage-donut-arc"
+                    :style="{ opacity: hoveredStage && hoveredStage !== seg.label ? 0.35 : 1 }"
+                  />
+                  <!-- Fixed-size invisible hit targets for rock-solid smooth hover -->
+                  <circle
+                    v-for="seg in donutSegments"
+                    :key="`hit-${seg.label}`"
+                    cx="50"
+                    cy="50"
+                    r="36"
+                    fill="none"
+                    stroke="transparent"
+                    stroke-width="18"
+                    stroke-linecap="butt"
+                    :stroke-dasharray="`${seg.dash} ${226.19 - seg.dash}`"
+                    :stroke-dashoffset="seg.offset"
+                    transform="rotate(-90 50 50)"
+                    class="stage-donut-hit"
+                    @mouseenter="hoveredStage = seg.label"
+                    @click="inspectStage(seg.status)"
+                  />
+                  <text
+                    x="50"
+                    y="48"
+                    text-anchor="middle"
+                    fill="#1E293B"
+                    font-size="17"
+                    font-weight="800"
+                    style="pointer-events: none;"
+                  >
+                    {{ activeStageInfo ? activeStageInfo.count : applications.length }}
+                  </text>
+                  <text
+                    x="50"
+                    y="61"
+                    text-anchor="middle"
+                    fill="#64748B"
+                    font-size="7.5"
+                    font-weight="600"
+                    style="pointer-events: none;"
+                  >
+                    {{ activeStageInfo ? activeStageInfo.label : "Total" }}
+                  </text>
+                </svg>
+
+                <div class="d-flex flex-column gap-1 flex-grow-1 min-w-0">
+                  <button
+                    v-for="stage in studentStageBreakdown"
+                    :key="`leg-${stage.label}`"
+                    type="button"
+                    class="stage-legend-row"
+                    :class="{ 'is-active': hoveredStage === stage.label }"
+                    @mouseenter="hoveredStage = stage.label"
+                    @mouseleave="hoveredStage = null"
+                    @click="inspectStage(stage.status)"
+                  >
+                    <span class="d-inline-flex align-items-center gap-2 min-w-0">
+                      <span class="bento-dot" :style="{ backgroundColor: stage.color }"></span>
+                      <span class="text-truncate">{{ stage.label }}</span>
+                    </span>
+                    <span class="fw-bold ms-2 flex-shrink-0">{{ stage.count }}</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="stage-hover-tip">
+                <span v-if="activeStageInfo" class="text-truncate d-block w-100">
+                  <strong class="text-dark">{{ activeStageInfo.label }} ({{ activeStageInfo.pct }}%):</strong>
+                  <span class="ms-1">{{ activeStageInfo.detail }}</span>
+                </span>
+                <span v-else class="text-truncate d-block w-100">
+                  Hover any segment or label for stage details.
+                </span>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- Bento Row 2: Featured Companies Grid (Left) + Recent Applications Feed (Right) -->
-        <div class="row g-4 align-items-start">
-          <div class="col-12 col-lg-7">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-              <h6 class="section-title mb-0">Available Companies</h6>
-              <button
-                v-if="filteredCompanies.length > 0"
-                type="button"
-                class="btn btn-outline-ink btn-sm"
-                @click="switchSection('companies')"
-              >
-                View All ({{ filteredCompanies.length }})
-              </button>
-            </div>
+        <!-- Finexy + Jobie Row 2: Featured Companies (Left) + Recent Applications Table (Right) -->
+        <div class="row g-4 align-items-stretch">
+          <div class="col-12 col-lg-5">
+            <div class="portal-card p-3 p-md-4 h-100 d-flex flex-column stagger-item" style="--stagger-i: 4;">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="section-title mb-0">Featured Companies</h6>
+                <button
+                  v-if="filteredCompanies.length > 0"
+                  type="button"
+                  class="btn btn-outline-ink btn-sm"
+                  @click="switchSection('companies')"
+                >
+                  View All ({{ filteredCompanies.length }})
+                </button>
+              </div>
 
-            <EmptyState
-              v-if="filteredCompanies.length === 0"
-              title="No matching companies found"
-              description="Try clearing your search or check back later for new campus drives."
-              :icon="Building2"
-            />
+              <EmptyState
+                v-if="filteredCompanies.length === 0"
+                title="No matching companies found"
+                description="Try clearing your search or check back later for new campus drives."
+                :icon="Building2"
+              />
 
-            <div v-else class="row g-3">
-              <div
-                v-for="(companyItem, idx) in filteredCompanies.slice(0, 4)"
-                :key="companyItem.company?.id || companyItem.company?.company_name"
-                class="col-12 col-md-6 stagger-item"
-                :style="{ '--stagger-i': idx + 2 }"
-              >
-                <CompanyOrganicCard :company-item="companyItem" @open="openCompanyDrives" />
+              <div v-else class="row g-3 flex-grow-1">
+                <div
+                  v-for="(companyItem, idx) in filteredCompanies.slice(0, 2)"
+                  :key="companyItem.company?.id || companyItem.company?.company_name"
+                  class="d-flex stagger-item"
+                  :class="filteredCompanies.length === 1 ? 'col-12' : 'col-12 col-sm-6'"
+                  :style="{ '--stagger-i': idx + 2 }"
+                >
+                  <CompanyOrganicCard class="w-100" :company-item="companyItem" @open="openCompanyDrives" />
+                </div>
               </div>
             </div>
           </div>
 
-          <div class="col-12 col-lg-5">
-            <div class="portal-card p-3 p-md-4 stagger-item" style="--stagger-i: 5;">
+          <div class="col-12 col-lg-7">
+            <div class="portal-card p-3 p-md-4 h-100 d-flex flex-column stagger-item" style="--stagger-i: 5;">
               <div class="d-flex justify-content-between align-items-center mb-3">
                 <h6 class="section-title mb-0">Recent Applications</h6>
                 <button type="button" class="btn btn-outline-ink btn-sm" @click="switchSection('applications')">
@@ -173,32 +356,36 @@
               <div v-if="applications.length === 0" class="text-muted small py-4 text-center">
                 No applications yet. Open any company to apply.
               </div>
-              <div v-else class="d-flex flex-column gap-2">
-                <div
-                  v-for="app in applications.slice(0, 4)"
-                  :key="`mini-app-${app.id}`"
-                  class="mini-app-row p-2 px-3 d-flex align-items-center justify-content-between gap-2"
-                >
-                  <div class="min-w-0">
-                    <div class="fw-semibold small text-truncate">{{ app.drive?.title || "N/A" }}</div>
-                    <div class="text-muted text-truncate" style="font-size: 0.74rem;">
-                      {{ app.company?.company_name || "N/A" }} · {{ formatDate(app.application?.applied_date) }}
-                    </div>
-                  </div>
-                  <div class="d-flex align-items-center gap-2 flex-shrink-0">
-                    <StatusBadge :status="app.application?.status" />
-                    <button
-                      @click="openApplicationDetails(app, $event)"
-                      class="btn btn-sm btn-outline-ink"
-                    >
-                      <Eye :size="13" />
-                    </button>
-                  </div>
-                </div>
+              <div v-else class="table-responsive">
+                <table class="table portal-table table-hover align-middle">
+                  <thead>
+                    <tr>
+                      <th>Role</th>
+                      <th>Company</th>
+                      <th>Status</th>
+                      <th>Applied</th>
+                      <th class="text-end">View</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="app in applications.slice(0, 4)" :key="`mini-app-${app.id}`">
+                      <td class="fw-semibold">{{ app.drive?.title || "N/A" }}</td>
+                      <td class="text-muted">{{ app.company?.company_name || "N/A" }}</td>
+                      <td><StatusBadge :status="app.application?.status" /></td>
+                      <td class="text-muted small">{{ formatDate(app.application?.applied_date) }}</td>
+                      <td class="text-end">
+                        <button @click="openApplicationDetails(app, $event)" class="btn btn-sm btn-outline-ink">
+                          <Eye :size="13" />
+                        </button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
               </div>
             </div>
           </div>
         </div>
+        </template>
       </div>
 
       <!-- COMPANIES DIRECTORY -->
@@ -318,6 +505,15 @@
     />
 
     <PixelChatbot />
+
+    <CelebrationModal
+      :visible="showCelebration"
+      :status="celebrationTarget?.status || 'Shortlisted'"
+      :company-name="celebrationTarget?.companyName || ''"
+      :drive-title="celebrationTarget?.driveTitle || ''"
+      @close="showCelebration = false"
+      @inspect="inspectCelebratedApp"
+    />
   </DashboardShell>
 </template>
 
@@ -333,12 +529,15 @@ import {
   AlertCircle,
   Pencil,
   Upload,
-  Send,
   Clock,
   Sparkles,
   CheckCircle2,
   Building2,
   Eye,
+  ChevronRight,
+  Calendar,
+  MapPin,
+  Video,
 } from "lucide-vue-next";
 
 import DashboardShell from "../components/ui/DashboardShell.vue";
@@ -347,6 +546,7 @@ import StatusBadge from "../components/ui/StatusBadge.vue";
 import EmptyState from "../components/ui/EmptyState.vue";
 import CompanyOrganicCard from "../components/ui/CompanyOrganicCard.vue";
 import PixelChatbot from "../components/ui/PixelChatbot.vue";
+import CelebrationModal from "../components/ui/CelebrationModal.vue";
 import CompanyDrivesModal from "../components/modals/studentDashboard/CompanyDrivesModal.vue";
 import EditProfileModal from "../components/modals/studentDashboard/EditProfileModal.vue";
 import ApplicationDetailsModal from "../components/modals/studentDashboard/ApplicationDetailsModal.vue";
@@ -391,22 +591,75 @@ const greetingPrefix = computed(() => {
   return "Good evening";
 });
 
+const hoveredStage = ref(null);
+
 const studentStageBreakdown = computed(() => {
   const total = applications.value.length || 1;
-  const count = (status) => applications.value.filter((a) => a.application?.status === status).length;
-  const pending = count("Applied");
-  const shortlisted = count("Shortlisted");
-  const interview = count("Interview Scheduled");
-  const selected = count("Selected");
-  return [
-    { label: "Pending", count: pending, pct: Math.round((pending / total) * 100), color: "#FBBF24" },
-    { label: "Shortlisted", count: shortlisted, pct: Math.round((shortlisted / total) * 100), color: "#EF8354" },
-    { label: "Interview", count: interview, pct: Math.round((interview / total) * 100), color: "#38BDF8" },
-    { label: "Selected", count: selected, pct: Math.round((selected / total) * 100), color: "#34D399" },
+  const byStatus = (status) => applications.value.filter((a) => a.application?.status === status);
+  const summarize = (list, fallback) => {
+    if (!list.length) return fallback;
+    const names = list.slice(0, 2).map((a) => a.company?.company_name || a.drive?.title).filter(Boolean);
+    return list.length > 2 ? `${names.join(", ")} +${list.length - 2} more` : names.join(", ");
+  };
+
+  const pendingList = byStatus("Applied");
+  const shortlistedList = byStatus("Shortlisted");
+  const interviewList = byStatus("Interview Scheduled");
+  const selectedList = byStatus("Selected");
+
+  const items = [
+    { label: "Pending", status: "Applied", list: pendingList, color: "#FBBF24", empty: "Awaiting initial review" },
+    { label: "Shortlisted", status: "Shortlisted", list: shortlistedList, color: "#EF8354", empty: "None shortlisted yet" },
+    { label: "Interview", status: "Interview Scheduled", list: interviewList, color: "#38BDF8", empty: "No interviews scheduled" },
+    { label: "Selected", status: "Selected", list: selectedList, color: "#34D399", empty: "No offers yet" },
   ];
+
+  return items.map((item) => ({
+    label: item.label,
+    status: item.status,
+    count: item.list.length,
+    pct: applications.value.length ? Math.round((item.list.length / total) * 100) : 0,
+    color: item.color,
+    detail: summarize(item.list, item.empty),
+  }));
 });
+
+const donutSegments = computed(() => {
+  const circ = 226.19;
+  const totalCount = studentStageBreakdown.value.reduce((acc, s) => acc + s.count, 0);
+  if (!totalCount) return [];
+  let accumulated = 0;
+  return studentStageBreakdown.value
+    .filter((s) => s.count > 0)
+    .map((s) => {
+      const dash = (s.count / totalCount) * circ;
+      const offset = -accumulated;
+      accumulated += dash;
+      return { ...s, dash, offset };
+    });
+});
+
+const activeStageInfo = computed(
+  () => studentStageBreakdown.value.find((s) => s.label === hoveredStage.value) || null
+);
+
+function inspectStage(status) {
+  appStatusFilter.value = status;
+  switchSection("applications");
+}
 const appStatusFilter = ref("All");
+const isInitialLoading = ref(true);
 const isRefreshing = ref(false);
+
+const nextInterview = computed(() => {
+  const scheduled = applications.value.filter(
+    (a) => a.application?.status === "Interview Scheduled" && a.application?.interview_date
+  );
+  if (!scheduled.length) return null;
+  return [...scheduled].sort(
+    (a, b) => new Date(a.application.interview_date) - new Date(b.application.interview_date)
+  )[0];
+});
 const resumeInput = ref(null);
 const selectedApp = ref(null);
 const showEditModal = ref(false);
@@ -415,6 +668,8 @@ const showCompanyModal = ref(false);
 const companyOriginRect = ref(null);
 const showAppModal = ref(false);
 const appOriginRect = ref(null);
+const showCelebration = ref(false);
+const celebrationTarget = ref(null);
 const exporting = ref(false);
 const downloadFile = ref("");
 
@@ -478,18 +733,70 @@ function switchSection(next) {
 }
 
 async function loadDashboard() {
-  const [dashboard, drives, applicationResponse] = await Promise.all([
-    getStudentDashboard(),
-    getStudentDrives(),
-    getStudentApplications(),
-  ]);
+  try {
+    const [dashboard, drives, applicationResponse] = await Promise.all([
+      getStudentDashboard(),
+      getStudentDrives(),
+      getStudentApplications(),
+    ]);
 
-  if (dashboard?.success) {
-    student.value = dashboard.student || {};
-    stats.value = dashboard.stats || {};
+    if (dashboard?.success) {
+      student.value = dashboard.student || {};
+      stats.value = dashboard.stats || {};
+    }
+    if (drives?.success) companies.value = drives.companies || [];
+    if (applicationResponse?.success) {
+      applications.value = applicationResponse.applications || [];
+      checkCelebrationMilestone();
+    }
+  } finally {
+    isInitialLoading.value = false;
   }
-  if (drives?.success) companies.value = drives.companies || [];
-  if (applicationResponse?.success) applications.value = applicationResponse.applications || [];
+}
+
+function checkCelebrationMilestone() {
+  const uid = student.value?.id || localStorage.getItem("user_id") || "default";
+  const storageKey = `skillbridge_celebrated_${uid}`;
+  let seen = [];
+  try {
+    seen = JSON.parse(localStorage.getItem(storageKey) || "[]");
+    if (!Array.isArray(seen)) seen = [];
+  } catch {
+    seen = [];
+  }
+
+  const milestones = applications.value
+    .filter((a) => ["Selected", "Shortlisted"].includes(a.application?.status))
+    .sort((a, b) => (a.application?.status === "Selected" ? -1 : 1) - (b.application?.status === "Selected" ? -1 : 1));
+
+  const nextNew = milestones.find((a) => {
+    const key = `${a.id}:${a.application?.status}`;
+    return !seen.includes(key);
+  });
+
+  if (nextNew) {
+    const updated = new Set(seen);
+    milestones.forEach((a) => updated.add(`${a.id}:${a.application?.status}`));
+    localStorage.setItem(storageKey, JSON.stringify([...updated]));
+
+    celebrationTarget.value = {
+      app: nextNew,
+      status: nextNew.application?.status,
+      companyName: nextNew.company?.company_name || "A company",
+      driveTitle: nextNew.drive?.title || "Placement Drive",
+    };
+    showCelebration.value = true;
+  }
+}
+
+function inspectCelebratedApp() {
+  const targetApp = celebrationTarget.value?.app;
+  showCelebration.value = false;
+  if (targetApp) {
+    selectedApp.value = targetApp;
+    appOriginRect.value = null;
+    showAppModal.value = true;
+  }
 }
 
 const filteredCompanies = computed(() => {
@@ -647,6 +954,94 @@ onMounted(() => loadDashboard());
 </script>
 
 <style scoped>
+.stage-donut-arc {
+  pointer-events: none;
+  transition: stroke-width 0.22s ease-out, opacity 0.2s ease;
+}
+
+.stage-donut-hit {
+  cursor: pointer;
+  pointer-events: stroke;
+}
+
+.stage-legend-row {
+  width: 100%;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #475569;
+  font-size: 0.76rem;
+  padding: 0.28rem 0.5rem;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.stage-legend-row:hover,
+.stage-legend-row.is-active {
+  background: #ebedf2;
+  border-color: #d5dbe4;
+  color: #1e293b;
+}
+
+.kpi-bento-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.interview-strip {
+  border-left: 3px solid #38BDF8;
+}
+
+.interview-strip-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: rgba(56, 189, 248, 0.14);
+  color: #0284C7;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.skeleton-card {
+  position: relative;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.skeleton-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+  transform: translateX(-100%);
+  animation: skeletonShimmer 1.3s ease-in-out infinite;
+}
+
+@keyframes skeletonShimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.stage-hover-tip {
+  font-size: 0.73rem;
+  color: #5b677a;
+  background: #ebedf2;
+  border: 1px solid #dde1e8;
+  border-radius: 8px;
+  padding: 0 0.65rem;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+
 .pass-metric {
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -676,15 +1071,15 @@ onMounted(() => loadDashboard());
 }
 
 .resume-ok-hero {
-  background-color: rgba(16, 185, 129, 0.14);
-  color: #047857;
-  border: 1px solid rgba(16, 185, 129, 0.28);
+  background-color: rgba(16, 185, 129, 0.18);
+  color: #6EE7B7;
+  border: 1px solid rgba(16, 185, 129, 0.32);
 }
 
 .resume-missing-hero {
-  background-color: rgba(245, 158, 11, 0.14);
-  color: #B45309;
-  border: 1px solid rgba(245, 158, 11, 0.3);
+  background-color: rgba(245, 158, 11, 0.18);
+  color: #FCD34D;
+  border: 1px solid rgba(245, 158, 11, 0.32);
 }
 
 .btn-sidebar-secondary {

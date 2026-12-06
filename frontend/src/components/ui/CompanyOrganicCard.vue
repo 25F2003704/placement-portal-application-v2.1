@@ -22,10 +22,19 @@
 
         <!-- Card Body -->
         <div class="p-3 p-md-4 pb-2">
-          <p class="card-eyebrow mb-1">
-            Campus Recruiter
-            <span v-if="primaryPackage"> · {{ primaryPackage }} LPA</span>
-          </p>
+          <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+            <p class="card-eyebrow mb-0">
+              Campus Recruiter
+              <span v-if="primaryPackage"> · {{ primaryPackage }} LPA</span>
+            </p>
+            <span
+              v-if="companyItem.drives?.length"
+              class="eligibility-chip"
+              :class="hasEligibleDrive ? 'is-eligible' : 'is-restricted'"
+            >
+              {{ hasEligibleDrive ? "Eligible" : "Check Criteria" }}
+            </span>
+          </div>
           <h6 class="fw-bold mb-1 text-dark">{{ companyItem.company?.company_name }}</h6>
           <p class="small text-muted mb-2 text-truncate">
             <a
@@ -67,9 +76,28 @@ defineEmits(["open"]);
 
 const primaryTitle = computed(() => props.companyItem?.drives?.[0]?.title || "");
 const primaryPackage = computed(() => props.companyItem?.drives?.[0]?.package || "");
+const hasEligibleDrive = computed(() => (props.companyItem?.drives || []).some((d) => d.is_eligible !== false));
 </script>
 
 <style scoped>
+.eligibility-chip {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 0.16rem 0.48rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.eligibility-chip.is-eligible {
+  background: rgba(16, 185, 129, 0.14);
+  color: #059669;
+}
+
+.eligibility-chip.is-restricted {
+  background: rgba(245, 158, 11, 0.15);
+  color: #b45309;
+}
+
 .organic-card-shell {
   cursor: pointer;
   filter: drop-shadow(0 6px 14px rgba(30, 41, 59, 0.09));
@@ -88,14 +116,12 @@ const primaryPackage = computed(() => props.companyItem?.drives?.[0]?.package ||
 }
 
 .organic-card {
-  background: rgba(255, 255, 255, 0.58);
-  backdrop-filter: blur(22px) saturate(140%);
-  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  background: #f5f6f8;
   border-radius: 12px;
   overflow: hidden;
   /* Signature organic angled bottom-right cutout */
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - 22px), calc(100% - 22px) 100%, 0 100%);
-  border: 1px solid rgba(255, 255, 255, 0.78);
+  border: 1px solid #dde1e8;
 }
 
 .organic-card-banner-wrap {
@@ -152,7 +178,7 @@ const primaryPackage = computed(() => props.companyItem?.drives?.[0]?.package ||
 }
 
 .organic-card-footer {
-  border-top: 1px solid rgba(148, 163, 184, 0.22);
+  border-top: 1px solid #e2e6ed;
   margin-top: 0.5rem;
   padding-right: 1.75rem !important;
 }

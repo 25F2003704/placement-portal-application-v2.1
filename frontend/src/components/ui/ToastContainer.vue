@@ -1,22 +1,24 @@
 <template>
-  <div class="toast-stack position-fixed bottom-0 end-0 p-3" aria-live="polite" aria-atomic="true">
+  <div class="toast-stack position-fixed" aria-live="polite" aria-atomic="true">
     <TransitionGroup name="toast-slide">
       <div
         v-for="toast in toasts"
         :key="toast.id"
-        class="portal-toast shadow-lg d-flex align-items-start gap-2"
+        class="portal-toast d-flex align-items-center gap-2"
         :class="`toast-${toast.type}`"
         role="status"
       >
-        <component :is="iconFor(toast.type)" :size="18" class="flex-shrink-0 mt-1" />
-        <span class="small fw-medium flex-grow-1">{{ toast.message }}</span>
+        <span class="toast-icon-wrap flex-shrink-0">
+          <component :is="iconFor(toast.type)" :size="15" />
+        </span>
+        <span class="toast-msg flex-grow-1">{{ toast.message }}</span>
         <button
           type="button"
-          class="btn-close-toast"
+          class="btn-close-toast flex-shrink-0"
           aria-label="Close notification"
           @click="removeToast(toast.id)"
         >
-          <X :size="14" />
+          <X :size="13" />
         </button>
       </div>
     </TransitionGroup>
@@ -46,72 +48,98 @@ function iconFor(type) {
 <style scoped>
 .toast-stack {
   z-index: 1090;
-  max-width: 380px;
-  width: 100%;
+  bottom: 4.85rem;
+  right: 1.25rem;
+  max-width: calc(100vw - 2.5rem);
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  align-items: flex-end;
+  gap: 0.5rem;
   pointer-events: none;
 }
 
 .portal-toast {
   pointer-events: auto;
-  background: #2D3142;
-  color: #FFFFFF;
-  border-radius: var(--radius-md);
-  padding: 0.8rem 0.95rem;
-  border-left: 4px solid #EF8354;
+  min-width: 240px;
+  max-width: 360px;
+  background: rgba(24, 28, 39, 0.72);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  color: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  padding: 0.62rem 0.8rem;
+  box-shadow:
+    0 12px 30px rgba(15, 23, 42, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
-.toast-success {
-  border-left-color: #10B981;
+.toast-icon-wrap {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
-.toast-success :deep(svg:first-child) {
+
+.toast-msg {
+  font-size: 0.83rem;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: -0.005em;
+}
+
+.toast-success .toast-icon-wrap {
+  background: rgba(16, 185, 129, 0.16);
   color: #34D399;
 }
 
-.toast-error {
-  border-left-color: #EF4444;
-}
-.toast-error :deep(svg:first-child) {
+.toast-error .toast-icon-wrap {
+  background: rgba(239, 68, 68, 0.16);
   color: #F87171;
 }
 
-.toast-warning {
-  border-left-color: #F59E0B;
-}
-.toast-warning :deep(svg:first-child) {
+.toast-warning .toast-icon-wrap {
+  background: rgba(245, 158, 11, 0.16);
   color: #FBBF24;
 }
 
-.toast-info {
-  border-left-color: #EF8354;
-}
-.toast-info :deep(svg:first-child) {
+.toast-info .toast-icon-wrap {
+  background: rgba(239, 131, 84, 0.18);
   color: #EF8354;
 }
 
 .btn-close-toast {
   background: transparent;
   border: none;
-  color: rgba(255, 255, 255, 0.65);
-  padding: 0.15rem;
+  color: rgba(255, 255, 255, 0.55);
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
   line-height: 1;
   cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .btn-close-toast:hover {
+  background: rgba(255, 255, 255, 0.1);
   color: #FFFFFF;
 }
 
 .toast-slide-enter-active,
 .toast-slide-leave-active {
-  transition: all 0.22s ease;
+  transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .toast-slide-enter-from,
 .toast-slide-leave-to {
   opacity: 0;
-  transform: translateY(10px) scale(0.97);
+  transform: translateY(8px) scale(0.97);
 }
 </style>

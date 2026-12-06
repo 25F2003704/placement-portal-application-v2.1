@@ -27,7 +27,7 @@
     </nav>
 
     <div class="flex-grow-1 d-flex align-items-center justify-content-center p-3 p-md-4 position-relative">
-      <div class="floating-auth-card bg-white p-4 p-md-5 w-100" :style="{ maxWidth: cardWidth }">
+      <div class="floating-auth-card p-4 p-md-5 w-100" :style="{ maxWidth: cardWidth }">
         <p class="auth-eyebrow mb-2">{{ badge }}</p>
         <slot />
       </div>
@@ -76,11 +76,14 @@ const cardWidth = computed(() => {
   pointer-events: auto;
   position: relative;
   z-index: 3;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
   border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.45);
   box-shadow:
-    0 0 0 1px rgba(45, 49, 66, 0.1),
-    0 28px 70px -12px rgba(0, 0, 0, 0.72);
+    0 0 0 1px rgba(45, 49, 66, 0.08),
+    0 28px 70px -12px rgba(0, 0, 0, 0.68);
 }
 
 .auth-topbar {

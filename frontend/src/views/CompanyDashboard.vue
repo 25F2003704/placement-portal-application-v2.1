@@ -30,111 +30,200 @@
     </template>
 
     <Transition name="gooey-tab" mode="out-in">
-      <!-- OVERVIEW & DRIVES: Finexy + DigiAssetTrack + Jobie Bento -->
+      <!-- OVERVIEW & DRIVES: Cadre Pro Recruiter Workspace -->
       <div v-if="activeSection === 'drives'" key="drives">
-        <!-- Greeting Header -->
-        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4 stagger-item" style="--stagger-i: 0;">
-          <div class="min-w-0">
-            <h3 class="bento-greeting-title mb-1">{{ greetingPrefix }}, {{ company.company_name || "Recruiter" }}</h3>
-            <p class="bento-greeting-sub mb-0 d-flex flex-wrap align-items-center gap-2">
-              <span>HR: {{ company.hr_name || "N/A" }}</span>
-              <span v-if="company.industry">· {{ company.industry }}</span>
-              <a v-if="company.website" :href="company.website" target="_blank" class="text-coral text-decoration-none fw-medium">
-                · Website ↗
-              </a>
-            </p>
+        <!-- Cadre Pro Header -->
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3 stagger-item" style="--stagger-i: 0;">
+          <div class="d-flex flex-wrap align-items-center gap-2 min-w-0">
+            <h3 class="bento-greeting-title mb-0 text-truncate">{{ company.company_name || "Recruiter Workspace" }}</h3>
+            <span v-if="company.industry" class="badge bg-light text-secondary border portal-badge">
+              {{ company.industry }}
+            </span>
           </div>
+          <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
+            <span class="badge portal-badge" style="background: rgba(16, 185, 129, 0.14); color: #047857;">
+              ● Active
+            </span>
+            <span class="badge bg-coral-soft portal-badge">
+              {{ openDrivesCount }} Open {{ openDrivesCount === 1 ? "Drive" : "Drives" }}
+            </span>
+            <button type="button" class="btn-pill-circle is-coral ms-1" @click="openCreateDrive($event)">
+              <span class="pill-body"><Plus :size="13" /> Create Drive</span>
+              <span class="pill-orb"><ChevronRight :size="14" /></span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Cadre Pro Underline Section Tabs -->
+        <div class="cadre-underline-tabs mb-4 stagger-item" style="--stagger-i: 0;">
           <button
             type="button"
-            class="btn btn-outline-ink btn-sm px-3 py-2 text-nowrap flex-shrink-0"
-            @click="switchSection('applicants')"
+            class="cadre-underline-tab"
+            :class="{ active: cadreView === 'overview' }"
+            @click="cadreView = 'overview'"
           >
-            <Users :size="15" />
-            <span>All Applicants ({{ applicants.length }})</span>
+            <Briefcase :size="14" />
+            <span>Drive &amp; Pipeline Overview</span>
+          </button>
+          <button
+            type="button"
+            class="cadre-underline-tab"
+            :class="{ active: cadreView === 'candidates' }"
+            @click="cadreView = 'candidates'"
+          >
+            <Users :size="14" />
+            <span>Candidate Grid ({{ applicants.length }})</span>
           </button>
         </div>
 
-        <!-- Bento Row 1: Recruitment Funnel Hub (Left) + 2x2 Asymmetric KPI Bento (Right) -->
-        <div class="row g-4 mb-4 align-items-stretch">
-          <div class="col-12 col-lg-7 stagger-item" style="--stagger-i: 1;">
-            <div class="portal-card p-3 p-md-4 h-100 d-flex flex-column justify-content-between gap-3">
-              <div class="d-flex flex-wrap align-items-start justify-content-between gap-2">
-                <div>
-                  <span class="stat-label mb-1">Candidate Pipeline</span>
-                  <div class="d-flex align-items-baseline gap-2">
-                    <span class="bento-big-stat">{{ applicants.length }}</span>
-                    <span class="small text-muted">total candidates</span>
-                  </div>
-                </div>
-                <span class="badge bg-coral-soft portal-badge">
-                  {{ openDrivesCount }} Open Drives
-                </span>
+        <!-- Cadre Pro Unified 5-Column Summary Strip + Metadata Footer -->
+        <div class="portal-card p-3 p-md-4 mb-4 stagger-item" style="--stagger-i: 1;">
+          <div class="cadre-summary-cols mb-3">
+            <div class="cadre-summary-cell">
+              <div class="bento-subtile-val">{{ drives.length }}</div>
+              <div class="bento-subtile-label text-uppercase fw-semibold" style="font-size: 0.66rem; letter-spacing: 0.05em;">
+                Total Drives
               </div>
-
-              <div class="bento-subtile-grid">
-                <div class="bento-subtile" role="button" tabindex="0" @click="driveFilter = 'Open'">
-                  <div class="d-flex align-items-center justify-content-between mb-1">
-                    <span class="bento-subtile-val">{{ openDrivesCount }}</span>
-                    <span class="bento-dot" style="background-color: #34D399;"></span>
-                  </div>
-                  <div class="bento-subtile-label">Open Drives</div>
-                </div>
-                <div class="bento-subtile" role="button" tabindex="0" @click="driveFilter = 'Pending'">
-                  <div class="d-flex align-items-center justify-content-between mb-1">
-                    <span class="bento-subtile-val">{{ stats.pending_drives || 0 }}</span>
-                    <span class="bento-dot" style="background-color: #FBBF24;"></span>
-                  </div>
-                  <div class="bento-subtile-label">Pending</div>
-                </div>
-                <div class="bento-subtile" role="button" tabindex="0" @click="switchSection('applicants')">
-                  <div class="d-flex align-items-center justify-content-between mb-1">
-                    <span class="bento-subtile-val">{{ shortlistedCount }}</span>
-                    <span class="bento-dot" style="background-color: #EF8354;"></span>
-                  </div>
-                  <div class="bento-subtile-label">Shortlisted</div>
-                </div>
-                <div class="bento-subtile" role="button" tabindex="0" @click="switchSection('applicants')">
-                  <div class="d-flex align-items-center justify-content-between mb-1">
-                    <span class="bento-subtile-val">{{ selectedCount }}</span>
-                    <span class="bento-dot" style="background-color: #38BDF8;"></span>
-                  </div>
-                  <div class="bento-subtile-label">Selected</div>
-                </div>
+            </div>
+            <div class="cadre-summary-cell">
+              <div class="bento-subtile-val text-success">{{ openDrivesCount }}</div>
+              <div class="bento-subtile-label text-uppercase fw-semibold" style="font-size: 0.66rem; letter-spacing: 0.05em;">
+                Open Drives
               </div>
-
-              <div class="bento-multiseg-bar">
-                <div
-                  v-for="stage in companyStageBreakdown"
-                  :key="`cseg-${stage.label}`"
-                  class="bento-multiseg-fill"
-                  :style="{ width: `${stage.pct}%`, backgroundColor: stage.color }"
-                ></div>
+            </div>
+            <div class="cadre-summary-cell">
+              <div class="bento-subtile-val">{{ applicants.length }}</div>
+              <div class="bento-subtile-label text-uppercase fw-semibold" style="font-size: 0.66rem; letter-spacing: 0.05em;">
+                Applicants
+              </div>
+            </div>
+            <div class="cadre-summary-cell">
+              <div class="bento-subtile-val text-coral">{{ shortlistedCount }}</div>
+              <div class="bento-subtile-label text-uppercase fw-semibold" style="font-size: 0.66rem; letter-spacing: 0.05em;">
+                Shortlisted
+              </div>
+            </div>
+            <div class="cadre-summary-cell">
+              <div class="bento-subtile-val">{{ selectedCount }}</div>
+              <div class="bento-subtile-label text-uppercase fw-semibold" style="font-size: 0.66rem; letter-spacing: 0.05em;">
+                Selected
               </div>
             </div>
           </div>
 
-          <div class="col-12 col-lg-5">
-            <div class="row g-3 h-100">
-              <div class="col-6 stagger-item" style="--stagger-i: 2;">
-                <StatCard class="kpi-coral-hero" label="Total Drives" :value="drives.length" :icon="Briefcase" />
-              </div>
-              <div class="col-6 stagger-item" style="--stagger-i: 3;">
-                <StatCard label="Applicants" :value="applicants.length" :icon="Users" tone="success" />
-              </div>
-              <div class="col-6 stagger-item" style="--stagger-i: 4;">
-                <StatCard label="Pending Drives" :value="stats.pending_drives || 0" :icon="Clock" tone="warning" />
-              </div>
-              <div class="col-6 stagger-item" style="--stagger-i: 5;">
-                <StatCard label="Selected" :value="selectedCount" :icon="CheckCircle2" tone="coral" />
+          <div class="row g-3 small px-1">
+            <div class="col-6 col-md-3">
+              <div class="text-muted text-uppercase fw-bold" style="font-size: 0.64rem; letter-spacing: 0.06em;">HR Contact</div>
+              <div class="fw-semibold text-dark text-truncate">{{ company.hr_name || "N/A" }}</div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="text-muted text-uppercase fw-bold" style="font-size: 0.64rem; letter-spacing: 0.06em;">Industry</div>
+              <div class="fw-semibold text-dark text-truncate">{{ company.industry || "Campus Partner" }}</div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="text-muted text-uppercase fw-bold" style="font-size: 0.64rem; letter-spacing: 0.06em;">Pending Approval</div>
+              <div class="fw-semibold text-dark">{{ stats.pending_drives || 0 }} drives</div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="text-muted text-uppercase fw-bold" style="font-size: 0.64rem; letter-spacing: 0.06em;">Website</div>
+              <a
+                v-if="company.website"
+                :href="company.website"
+                target="_blank"
+                class="fw-semibold text-coral text-decoration-none text-truncate d-block"
+              >
+                {{ company.website }}
+              </a>
+              <span v-else class="fw-semibold text-muted">Not set</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Cadre Pro Sub-View: Candidate 3-Column Grid -->
+        <div v-if="cadreView === 'candidates'">
+          <div class="cadre-count-tabs mb-3">
+            <button
+              v-for="tab in candidateCountTabs"
+              :key="tab.status"
+              type="button"
+              class="cadre-count-tab"
+              :class="{ active: applicantStatusFilter === tab.status }"
+              @click="applicantStatusFilter = tab.status"
+            >
+              <span>{{ tab.label }}</span>
+              <span class="cadre-count-badge">{{ tab.count }}</span>
+            </button>
+          </div>
+
+          <EmptyState
+            v-if="searchedApplicants.length === 0"
+            title="No candidates in this stage"
+            description="Switch filters above or check back once students apply."
+            :icon="Users"
+          />
+
+          <div v-else class="row g-3">
+            <div
+              v-for="(applicant, idx) in searchedApplicants"
+              :key="`card-${applicant.application_id}`"
+              class="col-12 col-md-6 col-xl-4 stagger-item"
+              :style="{ '--stagger-i': idx }"
+            >
+              <div class="portal-card p-3 h-100 d-flex flex-column justify-content-between gap-3">
+                <div class="d-flex align-items-center gap-3">
+                  <div class="cadre-avatar">
+                    {{ (applicant.student_name || "S").charAt(0).toUpperCase() }}
+                  </div>
+                  <div class="min-w-0 flex-grow-1">
+                    <div class="fw-bold text-dark text-truncate">{{ applicant.student_name }}</div>
+                    <div class="d-flex align-items-center gap-2 mt-1">
+                      <span class="small fw-semibold text-coral">★ CGPA {{ applicant.cgpa }}</span>
+                      <StatusBadge :status="applicant.status" />
+                    </div>
+                  </div>
+                </div>
+
+                <div class="row g-2">
+                  <div class="col-5">
+                    <div class="bento-subtile p-2">
+                      <div class="fw-semibold small text-dark text-truncate">{{ applicant.branch }}</div>
+                      <div class="text-muted" style="font-size: 0.65rem;">BRANCH</div>
+                    </div>
+                  </div>
+                  <div class="col-7">
+                    <div class="bento-subtile p-2">
+                      <div class="fw-semibold small text-dark text-truncate">{{ applicant.drive_title }}</div>
+                      <div class="text-muted" style="font-size: 0.65rem;">ROLE</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="d-flex gap-2">
+                  <button
+                    type="button"
+                    class="btn btn-outline-ink btn-sm flex-fill"
+                    @click="switchSection('applicants')"
+                  >
+                    Directory
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-primary btn-sm flex-fill"
+                    @click="openApplicantDetails(applicant, $event)"
+                  >
+                    <Eye :size="13" />
+                    <span>Review</span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- Bento Row 2: Drives List (Left) + Live Candidate Screening Rail (Right) -->
-        <div class="row g-4 align-items-start">
+        <!-- Cadre Pro Sub-View: Drives List (Left) + Candidate Screening Rail (Right) -->
+        <div v-else class="row g-4 align-items-stretch">
           <div class="col-12 col-lg-8">
-            <div class="portal-card p-3 p-md-4">
+            <div class="portal-card p-3 p-md-4 h-100 d-flex flex-column">
               <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                 <div class="d-flex align-items-center gap-2">
                   <h5 class="section-title mb-0">Placement Drives</h5>
@@ -200,6 +289,13 @@
                       <span class="d-inline-flex align-items-center gap-1 text-danger">
                         <Calendar :size="13" /> {{ drive.application_deadline }}
                       </span>
+                      <span
+                        v-if="driveFunnel(drive).total > 0"
+                        class="d-inline-flex align-items-center gap-1 fw-medium text-dark"
+                      >
+                        <Users :size="13" class="text-coral" />
+                        {{ driveFunnel(drive).total }} Applied · {{ driveFunnel(drive).shortlisted }} Shortlisted · {{ driveFunnel(drive).selected }} Selected
+                      </span>
                     </div>
 
                     <div class="d-flex align-items-center gap-2">
@@ -232,7 +328,7 @@
 
           <!-- Right Rail: Live Candidate Screening -->
           <div class="col-12 col-lg-4">
-            <div class="portal-card p-3 p-md-4">
+            <div class="portal-card p-3 p-md-4 h-100 d-flex flex-column">
               <div class="d-flex justify-content-between align-items-center mb-3">
                 <h6 class="section-title mb-0">Candidate Screening</h6>
                 <button type="button" class="btn btn-outline-ink btn-sm" @click="switchSection('applicants')">
@@ -301,42 +397,97 @@
           :icon="Users"
         />
 
-        <div v-else class="table-responsive">
-          <table class="table portal-table table-hover align-middle">
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Student Name</th>
-                <th>Drive</th>
-                <th>Branch</th>
-                <th>CGPA</th>
-                <th>Status</th>
-                <th>Applied Date</th>
-                <th class="text-end">Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="(applicant, index) in searchedApplicants" :key="applicant.application_id">
-                <td class="text-muted">{{ index + 1 }}</td>
-                <td class="fw-semibold">{{ applicant.student_name }}</td>
-                <td>{{ applicant.drive_title }}</td>
-                <td><span class="badge bg-light text-dark border">{{ applicant.branch }}</span></td>
-                <td class="fw-semibold">{{ applicant.cgpa }}</td>
-                <td><StatusBadge :status="applicant.status" /></td>
-                <td class="text-muted">{{ applicant.applied_date || "N/A" }}</td>
-                <td class="text-end">
-                  <button
-                    class="btn btn-sm btn-outline-primary"
-                    @click="openApplicantDetails(applicant, $event)"
-                  >
-                    <Eye :size="14" />
-                    <span>Review</span>
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <template v-else>
+          <div
+            v-if="selectedApplicantIds.length > 0"
+            class="bulk-action-bar d-flex flex-wrap align-items-center justify-content-between gap-2 p-2 px-3 mb-3 rounded"
+          >
+            <span class="small fw-semibold text-dark">
+              {{ selectedApplicantIds.length }} candidate{{ selectedApplicantIds.length === 1 ? "" : "s" }} selected
+            </span>
+            <div class="d-flex flex-wrap gap-2">
+              <button
+                type="button"
+                class="btn btn-sm btn-primary"
+                :disabled="isBulkUpdating"
+                @click="bulkUpdateStatus('Shortlisted')"
+              >
+                Shortlist Selected
+              </button>
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-danger"
+                :disabled="isBulkUpdating"
+                @click="bulkUpdateStatus('Rejected')"
+              >
+                Reject Selected
+              </button>
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-ink"
+                :disabled="isBulkUpdating"
+                @click="selectedApplicantIds = []"
+              >
+                Clear
+              </button>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table portal-table table-hover align-middle">
+              <thead>
+                <tr>
+                  <th style="width: 36px;">
+                    <input
+                      type="checkbox"
+                      class="form-check-input"
+                      aria-label="Select all visible candidates"
+                      :checked="allVisibleSelected"
+                      @change="toggleSelectAll"
+                    />
+                  </th>
+                  <th>#</th>
+                  <th>Student Name</th>
+                  <th>Drive</th>
+                  <th>Branch</th>
+                  <th>CGPA</th>
+                  <th>Status</th>
+                  <th>Applied Date</th>
+                  <th class="text-end">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(applicant, index) in searchedApplicants" :key="applicant.application_id">
+                  <td>
+                    <input
+                      type="checkbox"
+                      class="form-check-input"
+                      :aria-label="`Select ${applicant.student_name}`"
+                      :checked="selectedApplicantIds.includes(applicant.application_id)"
+                      @change="toggleSelectApplicant(applicant.application_id)"
+                    />
+                  </td>
+                  <td class="text-muted">{{ index + 1 }}</td>
+                  <td class="fw-semibold">{{ applicant.student_name }}</td>
+                  <td>{{ applicant.drive_title }}</td>
+                  <td><span class="badge bg-light text-dark border">{{ applicant.branch }}</span></td>
+                  <td class="fw-semibold">{{ applicant.cgpa }}</td>
+                  <td><StatusBadge :status="applicant.status" /></td>
+                  <td class="text-muted">{{ applicant.applied_date || "N/A" }}</td>
+                  <td class="text-end">
+                    <button
+                      class="btn btn-sm btn-outline-primary"
+                      @click="openApplicantDetails(applicant, $event)"
+                    >
+                      <Eye :size="14" />
+                      <span>Review</span>
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </template>
       </div>
     </Transition>
 
@@ -392,11 +543,10 @@ import {
   Calendar,
   Pencil,
   Eye,
-  CheckCircle2,
+  ChevronRight,
 } from "lucide-vue-next";
 
 import DashboardShell from "../components/ui/DashboardShell.vue";
-import StatCard from "../components/ui/StatCard.vue";
 import StatusBadge from "../components/ui/StatusBadge.vue";
 import EmptyState from "../components/ui/EmptyState.vue";
 import StudentDetailsModal from "../components/modals/companyDashboard/StudentDetailsModal.vue";
@@ -436,11 +586,25 @@ const showStudentModal = ref(false);
 const studentOriginRect = ref(null);
 
 const activeSection = ref("drives");
+const cadreView = ref("overview"); // 'overview' | 'candidates'
 const tabTransition = ref("page-slide-forward");
 const searchQuery = ref("");
 const driveFilter = ref("All");
 const applicantStatusFilter = ref("All");
 const isRefreshing = ref(false);
+const selectedApplicantIds = ref([]);
+const isBulkUpdating = ref(false);
+
+function driveFunnel(drive) {
+  const list = applicants.value.filter(
+    (a) => a.drive_id === drive.id || a.drive?.id === drive.id || a.drive_title === drive.title
+  );
+  return {
+    total: Math.max(list.length, drive.applicant_count || 0),
+    shortlisted: list.filter((a) => a.status === "Shortlisted" || a.status === "Interview Scheduled").length,
+    selected: list.filter((a) => a.status === "Selected").length,
+  };
+}
 
 const greetingPrefix = computed(() => {
   const hr = new Date().getHours();
@@ -459,18 +623,14 @@ const selectedCount = computed(
   () => applicants.value.filter((a) => a.status === "Selected").length
 );
 
-const companyStageBreakdown = computed(() => {
-  const total = applicants.value.length || 1;
+const candidateCountTabs = computed(() => {
   const count = (s) => applicants.value.filter((a) => a.status === s).length;
-  const applied = count("Applied");
-  const shortlisted = count("Shortlisted");
-  const interview = count("Interview Scheduled");
-  const selected = count("Selected");
   return [
-    { label: "Applied", count: applied, pct: Math.round((applied / total) * 100), color: "#FBBF24" },
-    { label: "Shortlisted", count: shortlisted, pct: Math.round((shortlisted / total) * 100), color: "#EF8354" },
-    { label: "Interview", count: interview, pct: Math.round((interview / total) * 100), color: "#38BDF8" },
-    { label: "Selected", count: selected, pct: Math.round((selected / total) * 100), color: "#34D399" },
+    { status: "All", label: "All Candidates", count: applicants.value.length },
+    { status: "Applied", label: "Applied", count: count("Applied") },
+    { status: "Shortlisted", label: "Shortlisted", count: count("Shortlisted") },
+    { status: "Interview Scheduled", label: "Interviews", count: count("Interview Scheduled") },
+    { status: "Selected", label: "Selected", count: count("Selected") },
   ];
 });
 
@@ -662,6 +822,47 @@ function openResume() {
 
 const applicantStatus = computed(() => selectedApplicant.value?.status);
 
+const allVisibleSelected = computed(
+  () =>
+    searchedApplicants.value.length > 0 &&
+    searchedApplicants.value.every((a) => selectedApplicantIds.value.includes(a.application_id))
+);
+
+function toggleSelectAll() {
+  if (allVisibleSelected.value) {
+    selectedApplicantIds.value = [];
+  } else {
+    selectedApplicantIds.value = searchedApplicants.value.map((a) => a.application_id);
+  }
+}
+
+function toggleSelectApplicant(id) {
+  if (selectedApplicantIds.value.includes(id)) {
+    selectedApplicantIds.value = selectedApplicantIds.value.filter((item) => item !== id);
+  } else {
+    selectedApplicantIds.value = [...selectedApplicantIds.value, id];
+  }
+}
+
+async function bulkUpdateStatus(status) {
+  if (!selectedApplicantIds.value.length) return;
+  isBulkUpdating.value = true;
+  try {
+    const results = await Promise.all(
+      selectedApplicantIds.value.map((id) => updateApplicationStatus(id, status))
+    );
+    const okCount = results.filter((r) => r?.success).length;
+    showToast(
+      `Updated ${okCount} of ${results.length} candidate(s) to ${status}.`,
+      okCount > 0 ? "success" : "error"
+    );
+    selectedApplicantIds.value = [];
+    if (okCount > 0) await loadDashboard();
+  } finally {
+    isBulkUpdating.value = false;
+  }
+}
+
 function resetDriveForm() {
   editingDriveId.value = null;
   Object.assign(driveForm, {
@@ -759,6 +960,21 @@ onMounted(() => {
   flex-shrink: 0;
 }
 
+.cadre-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #252b3b 0%, #4f5d75 100%);
+  color: #ffffff;
+  font-family: var(--font-display, "Outfit", sans-serif);
+  font-weight: 800;
+  font-size: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
 .drive-row-card {
   background: var(--portal-surface-subtle);
   border: 1px solid var(--portal-border);
@@ -767,14 +983,19 @@ onMounted(() => {
 }
 
 .drive-row-card:hover {
-  border-color: rgba(148, 163, 184, 0.45);
-  background: rgba(255, 255, 255, 0.72);
+  border-color: #c8cfd9;
+  background: #f9fafb;
 }
 
 .candidate-rail-item {
   background: var(--portal-surface-subtle);
   border: 1px solid var(--portal-border);
   border-radius: var(--radius-md);
+}
+
+.bulk-action-bar {
+  background: rgba(239, 131, 84, 0.09);
+  border: 1px solid rgba(239, 131, 84, 0.28);
 }
 
 .spin-icon {

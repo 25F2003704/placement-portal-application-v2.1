@@ -86,10 +86,12 @@
           </div>
 
           <div id="sign-in" class="col-12 col-lg-6 d-flex justify-content-center justify-content-lg-end">
-            <div
-              class="floating-login-card bg-white text-dark p-4 p-md-5 w-100"
-              :style="{ maxWidth: authMode === 'login' ? '450px' : '520px' }"
-            >
+            <div class="glass-card-stage w-100" :style="{ maxWidth: authMode === 'login' ? '450px' : '520px' }">
+              <span class="glass-ring glass-ring-top" aria-hidden="true"></span>
+              <span class="glass-ring glass-ring-bottom" aria-hidden="true"></span>
+              <span class="glass-ring-wire" aria-hidden="true"></span>
+
+              <div class="floating-login-card text-white p-4 p-md-5 w-100">
               <Transition name="auth-swap" mode="out-in">
                 <!-- LOGIN MODE -->
                 <div v-if="authMode === 'login'" key="login">
@@ -321,6 +323,7 @@
                   </div>
                 </div>
               </Transition>
+              </div>
             </div>
           </div>
         </div>
@@ -680,13 +683,135 @@ onBeforeUnmount(() => {
   60% { transform: translateY(6px); opacity: 0.3; }
 }
 
-.floating-login-card {
-  border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow:
-    0 0 0 1px rgba(45, 49, 66, 0.1),
-    0 24px 60px -12px rgba(0, 0, 0, 0.7);
+.glass-card-stage {
+  position: relative;
   transition: max-width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.glass-ring {
+  position: absolute;
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.glass-ring-top {
+  width: 142px;
+  height: 142px;
+  top: -42px;
+  left: 24px;
+  border: 22px solid rgba(255, 255, 255, 0.88);
+  box-shadow: 0 0 32px rgba(255, 255, 255, 0.14);
+}
+
+.glass-ring-bottom {
+  width: 176px;
+  height: 176px;
+  bottom: -48px;
+  right: -28px;
+  border: 26px solid rgba(239, 131, 84, 0.92);
+  box-shadow: 0 0 38px rgba(239, 131, 84, 0.28);
+}
+
+.glass-ring-wire {
+  position: absolute;
+  width: 210px;
+  height: 210px;
+  top: -54px;
+  right: -46px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.floating-login-card {
+  position: relative;
+  z-index: 2;
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.11) 0%,
+    rgba(255, 255, 255, 0.03) 48%,
+    rgba(10, 15, 28, 0.18) 100%
+  );
+  backdrop-filter: blur(2.5px) saturate(145%) contrast(1.06);
+  -webkit-backdrop-filter: blur(2.5px) saturate(145%) contrast(1.06);
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow:
+    0 24px 60px -12px rgba(0, 0, 0, 0.65),
+    inset 0 1px 1px rgba(255, 255, 255, 0.45),
+    inset 0 -1px 2px rgba(255, 255, 255, 0.16);
+}
+
+.floating-login-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.68) 0%,
+    rgba(255, 255, 255, 0.06) 35%,
+    rgba(255, 255, 255, 0.04) 65%,
+    rgba(255, 255, 255, 0.48) 100%
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.floating-login-card h4,
+.floating-login-card .auth-eyebrow {
+  text-shadow: 0 1px 8px rgba(6, 8, 14, 0.65);
+}
+
+.floating-login-card :deep(.text-muted) {
+  color: rgba(255, 255, 255, 0.74) !important;
+  text-shadow: 0 1px 6px rgba(6, 8, 14, 0.6);
+}
+
+.floating-login-card :deep(.text-secondary),
+.floating-login-card :deep(.form-label) {
+  color: rgba(255, 255, 255, 0.88) !important;
+  text-shadow: 0 1px 6px rgba(6, 8, 14, 0.6);
+}
+
+.floating-login-card :deep(.form-control) {
+  background: rgba(10, 15, 28, 0.34);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #FFFFFF;
+  border-radius: 10px;
+}
+
+.floating-login-card :deep(.form-control::placeholder) {
+  color: rgba(255, 255, 255, 0.42);
+}
+
+.floating-login-card :deep(.form-control:focus) {
+  background: rgba(255, 255, 255, 0.13);
+  border-color: #EF8354;
+  box-shadow: 0 0 0 3px rgba(239, 131, 84, 0.22);
+  color: #FFFFFF;
+}
+
+.floating-login-card :deep(.btn-outline-ink) {
+  color: rgba(255, 255, 255, 0.78);
+  border-color: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.floating-login-card :deep(.btn-outline-ink:hover) {
+  background: rgba(255, 255, 255, 0.14);
+  color: #FFFFFF;
+}
+
+.floating-login-card :deep(.border-top) {
+  border-color: rgba(255, 255, 255, 0.14) !important;
 }
 
 .auth-eyebrow {

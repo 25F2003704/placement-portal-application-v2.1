@@ -24,8 +24,16 @@
       @invalid="isOpen = true"
     />
 
-    <Transition :name="placement === 'top' ? 'picker-pop-up' : 'picker-pop'">
-      <div v-if="isOpen" class="picker-popover shadow-lg" :class="`placement-${placement}`" role="dialog" aria-label="Choose time">
+    <Teleport to="body">
+      <Transition :name="effectivePlacement === 'top' ? 'picker-pop-up' : 'picker-pop'">
+        <div
+          v-if="isOpen"
+          ref="popoverRef"
+          class="picker-popover shadow-lg"
+          :style="popoverStyle"
+          role="dialog"
+          aria-label="Choose time"
+        >
         <!-- Quick Presets -->
         <div class="mb-2">
           <span class="time-section-label">Quick Slots</span>
@@ -94,7 +102,7 @@
           </div>
         </div>
 
-        <div class="d-flex justify-content-between align-items-center pt-2 mt-2 border-top">
+        <div class="d-flex justify-content-between align-items-center pt-2 mt-2 border-top border-white border-opacity-10">
           <button v-if="modelValue && !required" type="button" class="btn-link-subtle text-danger" @click="clearTime">
             Clear
           </button>
@@ -103,13 +111,14 @@
             Done
           </button>
         </div>
-      </div>
-    </Transition>
+        </div>
+      </Transition>
+    </Teleport>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted, onBeforeUnmount } from "vue";
+import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from "vue";
 import { Clock, ChevronDown } from "lucide-vue-next";
 
 const props = defineProps({
@@ -123,6 +132,9 @@ const emit = defineEmits(["update:modelValue"]);
 
 const isOpen = ref(false);
 const rootRef = ref(null);
+const popoverRef = ref(null);
+const effectivePlacement = ref(props.placement);
+const popoverStyle = ref({});
 
 const selectedHour = ref(10);
 const selectedMinute = ref("00");
@@ -167,8 +179,25 @@ const displayLabel = computed(() => {
   return `${h12}:${String(m).padStart(2, "0")} ${period}`;
 });
 
+function updatePosition() {
+  if (!rootRef.value) return;
+  const r = rootRef.value.getBoundingClientRect();
+  const popHeight = 310;
+  const spaceAbove = r.top;
+  const spaceBelow = window.innerHeight - r.bottom;
+  const placeTop = props.placement === "top" ? spaceAbove >= popHeight || spaceAbove > spaceBelow : spaceBelow < popHeight && spaceAbove > spaceBelow;
+  effectivePlacement.value = placeTop ? "top" : "bottom";
+  const left = Math.min(Math.max(8, r.left), Math.max(8, window.innerWidth - 276));
+  popoverStyle.value = placeTop
+    ? { position: "fixed", left: `${left}px`, bottom: `${window.innerHeight - r.top + 6}px`, zIndex: 1095 }
+    : { position: "fixed", left: `${left}px`, top: `${r.bottom + 6}px`, zIndex: 1095 };
+}
+
 function toggleOpen() {
   isOpen.value = !isOpen.value;
+  if (isOpen.value) {
+    nextTick(updatePosition);
+  }
 }
 
 function setHour(h) {
@@ -197,7 +226,12 @@ function clearTime() {
 }
 
 function handleClickOutside(e) {
-  if (isOpen.value && rootRef.value && !rootRef.value.contains(e.target)) {
+  if (
+    isOpen.value &&
+    rootRef.value &&
+    !rootRef.value.contains(e.target) &&
+    (!popoverRef.value || !popoverRef.value.contains(e.target))
+  ) {
     isOpen.value = false;
   }
 }
@@ -226,13 +260,15 @@ onBeforeUnmount(() => {
 
 .picker-trigger {
   cursor: pointer;
-  background-color: #FFFFFF;
+  background-color: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #f1f5f9;
   min-height: 38px;
 }
 
 .picker-trigger.is-open {
   border-color: var(--sunset-coral);
-  box-shadow: 0 0 0 0.16rem rgba(239, 131, 84, 0.18);
+  box-shadow: none;
 }
 
 .chevron-icon {
@@ -254,20 +290,18 @@ onBeforeUnmount(() => {
 }
 
 .picker-popover {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  z-index: 1060;
+  color-scheme: dark;
   width: 268px;
-  background: #FFFFFF;
-  border: 1px solid var(--portal-border);
-  border-radius: var(--radius-md);
+  background: rgba(18, 24, 38, 0.72);
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 12px;
   padding: 0.8rem;
-}
-
-.picker-popover.placement-top {
-  top: auto;
-  bottom: calc(100% + 6px);
+  color: #f1f5f9;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 18px 42px -12px rgba(0, 0, 0, 0.65);
 }
 
 .time-section-label {
@@ -275,13 +309,13 @@ onBeforeUnmount(() => {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--sunset-slate);
+  color: #94a3b8;
 }
 
 .slot-chip {
-  border: 1px solid var(--portal-border);
-  background: var(--portal-surface-subtle);
-  color: var(--sunset-ink);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: #e2e8f0;
   font-size: 0.72rem;
   font-weight: 600;
   padding: 0.2rem 0.45rem;
@@ -292,7 +326,7 @@ onBeforeUnmount(() => {
 
 .slot-chip:hover {
   border-color: var(--sunset-coral);
-  color: var(--sunset-coral-hover);
+  color: #ffbfa3;
 }
 
 .slot-chip.active {
@@ -313,7 +347,7 @@ onBeforeUnmount(() => {
   font-size: 0.68rem;
   font-weight: 700;
   text-transform: uppercase;
-  color: var(--sunset-slate);
+  color: #94a3b8;
   margin-bottom: 0.25rem;
 }
 
@@ -329,7 +363,7 @@ onBeforeUnmount(() => {
 .time-option {
   border: none;
   background: transparent;
-  color: var(--sunset-ink);
+  color: #e2e8f0;
   font-size: 0.78rem;
   font-weight: 600;
   padding: 0.28rem 0.35rem;
@@ -339,8 +373,8 @@ onBeforeUnmount(() => {
 }
 
 .time-option:hover {
-  background: var(--sunset-coral-soft);
-  color: var(--sunset-coral-hover);
+  background: rgba(239, 131, 84, 0.2);
+  color: #ffbfa3;
 }
 
 .time-option.active {

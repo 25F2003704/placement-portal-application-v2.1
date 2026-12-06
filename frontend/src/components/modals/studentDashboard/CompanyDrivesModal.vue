@@ -30,6 +30,12 @@
               <div class="d-flex flex-wrap gap-1">
                 <span class="badge portal-badge bg-light text-dark border">{{ drive.location }}</span>
                 <span class="badge portal-badge bg-coral-soft">CTC: {{ drive.package }} LPA</span>
+                <span
+                  class="badge portal-badge"
+                  :class="drive.is_eligible === false ? 'bg-warning-subtle text-warning-emphasis' : 'bg-success-subtle text-success-emphasis'"
+                >
+                  {{ drive.is_eligible === false ? "Criteria Not Met" : "Eligible" }}
+                </span>
               </div>
             </div>
             <button
@@ -45,7 +51,7 @@
 
           <p class="small text-secondary mb-2" v-if="drive.description">{{ drive.description }}</p>
 
-          <div class="row g-2 small bg-white border p-2 rounded text-muted">
+          <div class="row g-2 small criteria-grid p-2 rounded">
             <div class="col-6 col-sm-3"><strong>Min CGPA:</strong> {{ drive.eligible_cgpa }}</div>
             <div class="col-6 col-sm-3"><strong>Branch:</strong> {{ drive.eligible_branch }}</div>
             <div class="col-6 col-sm-3"><strong>Max Age:</strong> {{ drive.eligible_age }} yrs</div>
@@ -82,7 +88,14 @@ const formatDate = (dateStr) =>
 
 <style scoped>
 .modal-header-ink {
-  background: #2D3142;
+  background: rgba(24, 28, 39, 0.45);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.criteria-grid {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.85);
 }
 
 .drive-item-card {

@@ -1,7 +1,27 @@
 <template>
   <div class="dashboard-shell d-flex min-vh-100 position-relative">
-    <!-- Soft Frosted Blur Background -->
-    <div class="dashboard-frosted-bg" aria-hidden="true"></div>
+    <!-- 80% Opacity GhostFibers Frame (visible through transparent sidebar & 3 outer edges) -->
+    <div class="dashboard-frosted-bg" aria-hidden="true">
+      <div class="dashboard-fibers-layer">
+        <GhostFibers
+          glow-color="#C85D32"
+          line-color="#EF8354"
+          secondary-color="#364156"
+          gradient="depth"
+          fiber-style="lines"
+          hover-effect="none"
+          :mouse-interaction="false"
+          :pulse-on-click="false"
+          :intro="false"
+          :light-mode="false"
+          :spread="2.2"
+          :volume="1.6"
+          :vignette="0.12"
+          :glow="0.85"
+          :brightness="0.9"
+        />
+      </div>
+    </div>
 
     <!-- Mobile Sidebar Backdrop -->
     <div
@@ -10,40 +30,15 @@
       @click="mobileOpen = false"
     ></div>
 
-    <!-- Left Floating Collapsible Sidebar -->
+    <!-- Left Frosted Sidebar -->
     <aside
       class="portal-sidebar d-flex flex-column justify-content-between"
-      :class="{ 'is-open': mobileOpen, 'is-collapsed': isCollapsed }"
+      :class="{ 'is-open': mobileOpen }"
     >
       <div>
-        <!-- Brand Header + Desktop Collapse Toggle -->
-        <div class="sidebar-brand d-flex align-items-center justify-content-between px-3 py-3">
-          <PlacePathLogo
-            v-if="!isCollapsed"
-            :size="36"
-            :show-tagline="true"
-            :show-version="true"
-          />
-          <PlacePathLogo
-            v-else
-            :size="34"
-            :show-tagline="false"
-            :show-version="false"
-            :icon-only="true"
-            class="mx-auto"
-          />
-
-          <button
-            type="button"
-            class="btn-collapse d-none d-lg-inline-flex"
-            :aria-label="isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'"
-            :title="isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'"
-            @click="isCollapsed = !isCollapsed"
-          >
-            <PanelLeftOpen v-if="isCollapsed" :size="16" />
-            <PanelLeftClose v-else :size="16" />
-          </button>
-
+        <!-- Minimalist Brand Header + Mobile Close -->
+        <div class="d-flex align-items-center justify-content-between px-3 pt-3 pb-2">
+          <PlacePathLogo :size="26" :show-tagline="false" :show-version="false" />
           <button
             type="button"
             class="btn-close btn-close-white d-lg-none"
@@ -53,7 +48,7 @@
         </div>
 
         <!-- Role Indicator -->
-        <div v-if="!isCollapsed" class="px-3 pt-2 pb-3">
+        <div class="px-3 pt-2 pb-3">
           <div class="role-workspace-pill d-flex align-items-center justify-content-between">
             <span class="text-uppercase fw-bold" style="font-size: 0.65rem; letter-spacing: 0.08em; color: rgba(255,255,255,0.6);">
               Workspace
@@ -63,43 +58,38 @@
         </div>
 
         <!-- Primary Navigation -->
-        <nav class="px-2 pt-2 d-flex flex-column gap-1" aria-label="Dashboard navigation">
+        <nav class="px-2 pt-1 d-flex flex-column gap-1" aria-label="Dashboard navigation">
           <button
             v-for="item in navItems"
             :key="item.id"
             type="button"
             class="sidebar-nav-item"
-            :class="{ active: activeNav === item.id, 'justify-content-center px-0': isCollapsed }"
-            :title="isCollapsed ? item.label : undefined"
+            :class="{ active: activeNav === item.id }"
             @click="selectNav(item.id)"
           >
             <span class="d-flex align-items-center gap-2 min-w-0">
               <component :is="item.icon" :size="18" class="flex-shrink-0" />
-              <span v-if="!isCollapsed" class="text-truncate">{{ item.label }}</span>
+              <span class="text-truncate">{{ item.label }}</span>
             </span>
-            <span v-if="!isCollapsed && item.badge !== undefined && item.badge !== null" class="nav-count-badge">
+            <span v-if="item.badge !== undefined && item.badge !== null" class="nav-count-badge">
               {{ item.badge }}
             </span>
           </button>
         </nav>
 
         <!-- Optional Sidebar CTA Slot -->
-        <div v-if="!isCollapsed && $slots['sidebar-cta']" class="px-3 mt-4">
+        <div v-if="$slots['sidebar-cta']" class="px-3 mt-4">
           <slot name="sidebar-cta" />
         </div>
       </div>
 
       <!-- Bottom User Card & Logout -->
-      <div class="sidebar-footer p-3" :class="{ 'px-2': isCollapsed }">
-        <div
-          class="user-mini-card d-flex align-items-center gap-2 mb-2"
-          :class="{ 'justify-content-center px-0': isCollapsed }"
-          :title="isCollapsed ? (userName || roleLabel) : undefined"
-        >
+      <div class="sidebar-footer p-3">
+        <div class="user-mini-card d-flex align-items-center gap-2 mb-2">
           <div class="user-mini-avatar">
             {{ (userName || roleLabel || "U").charAt(0).toUpperCase() }}
           </div>
-          <div v-if="!isCollapsed" class="min-w-0 flex-grow-1">
+          <div class="min-w-0 flex-grow-1">
             <div class="small fw-semibold text-white text-truncate">{{ userName || roleLabel }}</div>
             <div class="text-truncate" style="font-size: 0.7rem; color: rgba(255,255,255,0.58);">
               {{ userSubtitle || "Active session" }}
@@ -109,11 +99,10 @@
         <button
           type="button"
           class="btn btn-sidebar-logout btn-sm w-100"
-          :title="isCollapsed ? 'Sign Out' : undefined"
           @click="$emit('logout')"
         >
           <LogOut :size="14" />
-          <span v-if="!isCollapsed">Sign Out</span>
+          <span>Sign Out</span>
         </button>
       </div>
     </aside>
@@ -170,8 +159,9 @@
 
 <script setup>
 import { ref } from "vue";
-import { Menu, LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-vue-next";
+import { Menu, LogOut } from "lucide-vue-next";
 import PlacePathLogo from "./PlacePathLogo.vue";
+import GhostFibers from "./GhostFibers.vue";
 import SearchAutocomplete from "./SearchAutocomplete.vue";
 
 defineProps({
@@ -190,7 +180,6 @@ defineProps({
 const emit = defineEmits(["update:activeNav", "update:searchValue", "selectSearchItem", "logout"]);
 
 const mobileOpen = ref(false);
-const isCollapsed = ref(false);
 
 function selectNav(id) {
   emit("update:activeNav", id);
@@ -200,7 +189,7 @@ function selectNav(id) {
 
 <style scoped>
 .dashboard-shell {
-  background: #0B0F17;
+  background: transparent;
 }
 
 .dashboard-frosted-bg {
@@ -208,80 +197,59 @@ function selectNav(id) {
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background:
-    radial-gradient(circle at 14% 18%, rgba(164, 184, 212, 0.45) 0%, rgba(164, 184, 212, 0) 48%),
-    radial-gradient(circle at 86% 82%, rgba(232, 189, 168, 0.36) 0%, rgba(232, 189, 168, 0) 50%),
-    linear-gradient(135deg, #dde3ec 0%, #e5e9f0 50%, #dce3ec 100%);
+  background: #06080e;
 }
 
-.dashboard-frosted-bg::after {
-  content: "";
+.dashboard-fibers-layer {
   position: absolute;
   inset: 0;
-  backdrop-filter: blur(40px);
-  -webkit-backdrop-filter: blur(40px);
-  background: rgba(235, 239, 245, 0.28);
+  opacity: 0.9;
 }
 
 .workspace-main {
   position: relative;
+  z-index: 1;
+  background-color: #e5e8ef;
+  background-image: url("../../assets/doodle-bg.jpg");
+  background-repeat: repeat;
+  background-size: 680px auto;
+  background-blend-mode: multiply;
+  color: #1e293b;
+  min-height: 100vh;
+}
+
+@media (min-width: 992px) {
+  .dashboard-shell {
+    padding: 10px 10px 10px 0;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  .workspace-main {
+    min-height: 0;
+    height: calc(100vh - 20px);
+    overflow-y: auto;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    box-shadow: 0 20px 50px -20px rgba(0, 0, 0, 0.55);
+  }
 }
 
 .portal-sidebar {
-  width: 256px;
+  width: 240px;
   flex-shrink: 0;
-  background: rgba(16, 21, 33, 0.56);
-  backdrop-filter: blur(22px) saturate(135%);
-  -webkit-backdrop-filter: blur(22px) saturate(135%);
+  background: rgba(6, 8, 14, 0.04);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
   color: #FFFFFF;
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  border-radius: 14px;
-  margin: 12px 0 12px 12px;
+  border: none;
+  margin: 0 6px 0 8px;
   position: sticky;
-  top: 12px;
-  height: calc(100vh - 24px);
+  top: 0;
+  height: calc(100vh - 20px);
   z-index: 1030;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 12px 32px -18px rgba(0, 0, 0, 0.6);
-  transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
   overflow: hidden;
-}
-
-.portal-sidebar.is-collapsed {
-  width: 74px;
-}
-
-.sidebar-brand {
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  gap: 0.4rem;
-}
-
-.portal-sidebar.is-collapsed .sidebar-brand {
-  flex-direction: column;
-  gap: 0.5rem;
-  padding-left: 0.5rem !important;
-  padding-right: 0.5rem !important;
-}
-
-.btn-collapse {
-  width: 28px;
-  height: 28px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.06);
-  color: rgba(255, 255, 255, 0.78);
-  border-radius: 7px;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: background-color 0.15s ease, color 0.15s ease;
-}
-
-.btn-collapse:hover {
-  background: rgba(239, 131, 84, 0.24);
-  color: #FFFFFF;
 }
 
 .role-workspace-pill {
@@ -428,15 +396,13 @@ function selectNav(id) {
 
 .workspace-topbar {
   pointer-events: auto;
-  background: rgba(255, 255, 255, 0.62);
-  backdrop-filter: blur(22px) saturate(140%);
-  -webkit-backdrop-filter: blur(22px) saturate(140%);
-  border: 1px solid rgba(255, 255, 255, 0.78);
+  background: rgba(244, 245, 248, 0.92);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(148, 163, 184, 0.24);
   border-radius: 12px;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.7),
-    0 8px 24px -14px rgba(30, 41, 59, 0.14);
-  min-height: 58px;
+  box-shadow: 0 4px 14px -8px rgba(15, 23, 42, 0.12);
+  min-height: 56px;
 }
 
 @media (min-width: 992px) {
@@ -485,6 +451,8 @@ function selectNav(id) {
     margin: 0;
     width: 256px !important;
     height: 100vh;
+    background: rgba(20, 26, 40, 0.92);
+    backdrop-filter: blur(22px);
     border-radius: 0 14px 14px 0;
     transform: translateX(-100%);
   }

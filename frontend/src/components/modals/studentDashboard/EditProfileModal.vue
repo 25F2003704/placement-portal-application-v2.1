@@ -47,16 +47,12 @@
 
           <div>
             <label for="ep-branch" class="form-label small fw-semibold text-white-50 mb-1">Branch</label>
-            <select id="ep-branch" class="form-select dialog-input" v-model="editProfile.branch" required>
-              <option value="" disabled>Select Branch</option>
-              <option>CSE</option>
-              <option>ECE</option>
-              <option>EEE</option>
-              <option>ME</option>
-              <option>IT</option>
-              <option>CE</option>
-              <option>BS Data Science</option>
-            </select>
+            <GlassSelect
+              v-model="editProfile.branch"
+              placeholder="Select Branch"
+              :options="['CSE', 'ECE', 'EEE', 'ME', 'IT', 'CE', 'BS Data Science']"
+              required
+            />
           </div>
 
           <div class="row g-3">
@@ -115,6 +111,7 @@
 <script setup>
 import { X } from "lucide-vue-next";
 import EmergingDialog from "../../ui/EmergingDialog.vue";
+import GlassSelect from "../../ui/GlassSelect.vue";
 
 defineProps({
   visible: { type: Boolean, default: false },

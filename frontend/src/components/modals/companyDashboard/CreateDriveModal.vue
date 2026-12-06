@@ -36,17 +36,12 @@
             <div class="row g-3 mb-3">
               <div class="col-md-4">
                 <label class="form-label small fw-semibold text-secondary">Eligible Branch</label>
-                <select class="form-select" v-model="driveForm.eligible_branch" required>
-                  <option value="">Select Branch</option>
-                  <option>All branches</option>
-                  <option>CSE</option>
-                  <option>IT</option>
-                  <option>ECE</option>
-                  <option>EEE</option>
-                  <option>ME</option>
-                  <option>Civil</option>
-                  <option>BS Data Science</option>
-                </select>
+                <GlassSelect
+                  v-model="driveForm.eligible_branch"
+                  placeholder="Select Branch"
+                  :options="['All branches', 'CSE', 'IT', 'ECE', 'EEE', 'ME', 'Civil', 'BS Data Science']"
+                  required
+                />
               </div>
               <div class="col-md-4">
                 <label class="form-label small fw-semibold text-secondary">Minimum CGPA</label>
@@ -54,7 +49,7 @@
               </div>
               <div class="col-md-4">
                 <label class="form-label small fw-semibold text-secondary">Maximum Age</label>
-                <input type="number" class="form-control" v-model="driveForm.eligible_age" required />
+                <input type="number" class="form-control" min="16" max="100" v-model="driveForm.eligible_age" required />
               </div>
             </div>
             <div class="mb-0">
@@ -75,6 +70,7 @@
 <script setup>
 import { Briefcase } from "lucide-vue-next";
 import DatePicker from "../../ui/DatePicker.vue";
+import GlassSelect from "../../ui/GlassSelect.vue";
 import EmergingDialog from "../../ui/EmergingDialog.vue";
 
 defineProps({

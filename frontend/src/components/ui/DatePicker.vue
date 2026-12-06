@@ -25,8 +25,16 @@
       @invalid="isOpen = true"
     />
 
-    <Transition :name="placement === 'top' ? 'picker-pop-up' : 'picker-pop'">
-      <div v-if="isOpen" class="picker-popover shadow-lg" :class="`placement-${placement}`" role="dialog" aria-label="Choose date">
+    <Teleport to="body">
+      <Transition :name="effectivePlacement === 'top' ? 'picker-pop-up' : 'picker-pop'">
+        <div
+          v-if="isOpen"
+          ref="popoverRef"
+          class="picker-popover shadow-lg"
+          :style="popoverStyle"
+          role="dialog"
+          aria-label="Choose date"
+        >
         <!-- Month & Year Controls -->
         <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
           <button type="button" class="nav-arrow-btn" aria-label="Previous month" @click="prevMonth">
@@ -71,19 +79,20 @@
         </div>
 
         <!-- Footer -->
-        <div class="d-flex justify-content-between align-items-center pt-2 mt-2 border-top">
+        <div class="d-flex justify-content-between align-items-center pt-2 mt-2 border-top border-white border-opacity-10">
           <button type="button" class="btn-link-subtle" @click="selectToday">Today</button>
           <button v-if="modelValue && !required" type="button" class="btn-link-subtle text-danger" @click="clearDate">
             Clear
           </button>
         </div>
-      </div>
-    </Transition>
+        </div>
+      </Transition>
+    </Teleport>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted, onBeforeUnmount } from "vue";
+import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from "vue";
 import { Calendar as CalendarIcon, ChevronDown, ChevronLeft, ChevronRight } from "lucide-vue-next";
 
 const props = defineProps({
@@ -97,6 +106,9 @@ const emit = defineEmits(["update:modelValue"]);
 
 const isOpen = ref(false);
 const rootRef = ref(null);
+const popoverRef = ref(null);
+const effectivePlacement = ref(props.placement);
+const popoverStyle = ref({});
 
 const now = new Date();
 const viewYear = ref(now.getFullYear());
@@ -172,8 +184,25 @@ const calendarCells = computed(() => {
   return cells;
 });
 
+function updatePosition() {
+  if (!rootRef.value) return;
+  const r = rootRef.value.getBoundingClientRect();
+  const popHeight = 320;
+  const spaceAbove = r.top;
+  const spaceBelow = window.innerHeight - r.bottom;
+  const placeTop = props.placement === "top" ? spaceAbove >= popHeight || spaceAbove > spaceBelow : spaceBelow < popHeight && spaceAbove > spaceBelow;
+  effectivePlacement.value = placeTop ? "top" : "bottom";
+  const left = Math.min(Math.max(8, r.left), Math.max(8, window.innerWidth - 296));
+  popoverStyle.value = placeTop
+    ? { position: "fixed", left: `${left}px`, bottom: `${window.innerHeight - r.top + 6}px`, zIndex: 1095 }
+    : { position: "fixed", left: `${left}px`, top: `${r.bottom + 6}px`, zIndex: 1095 };
+}
+
 function toggleOpen() {
   isOpen.value = !isOpen.value;
+  if (isOpen.value) {
+    nextTick(updatePosition);
+  }
 }
 
 function prevMonth() {
@@ -210,7 +239,12 @@ function clearDate() {
 }
 
 function handleClickOutside(e) {
-  if (isOpen.value && rootRef.value && !rootRef.value.contains(e.target)) {
+  if (
+    isOpen.value &&
+    rootRef.value &&
+    !rootRef.value.contains(e.target) &&
+    (!popoverRef.value || !popoverRef.value.contains(e.target))
+  ) {
     isOpen.value = false;
   }
 }
@@ -239,13 +273,15 @@ onBeforeUnmount(() => {
 
 .picker-trigger {
   cursor: pointer;
-  background-color: #FFFFFF;
+  background-color: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #f1f5f9;
   min-height: 38px;
 }
 
 .picker-trigger.is-open {
   border-color: var(--sunset-coral);
-  box-shadow: 0 0 0 0.16rem rgba(239, 131, 84, 0.18);
+  box-shadow: none;
 }
 
 .chevron-icon {
@@ -267,28 +303,26 @@ onBeforeUnmount(() => {
 }
 
 .picker-popover {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  z-index: 1060;
+  color-scheme: dark;
   width: 288px;
-  background: #FFFFFF;
-  border: 1px solid var(--portal-border);
-  border-radius: var(--radius-md);
+  background: rgba(18, 24, 38, 0.72);
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 12px;
   padding: 0.85rem;
-}
-
-.picker-popover.placement-top {
-  top: auto;
-  bottom: calc(100% + 6px);
+  color: #f1f5f9;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 18px 42px -12px rgba(0, 0, 0, 0.65);
 }
 
 .nav-arrow-btn {
   width: 28px;
   height: 28px;
-  border: 1px solid var(--portal-border);
-  background: #FFFFFF;
-  color: var(--sunset-ink);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: #e2e8f0;
   border-radius: var(--radius-sm);
   display: inline-flex;
   align-items: center;
@@ -298,16 +332,24 @@ onBeforeUnmount(() => {
 }
 
 .nav-arrow-btn:hover {
-  background: var(--portal-surface-subtle);
-  border-color: var(--sunset-slate);
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.28);
 }
 
 .picker-select {
+  color-scheme: dark;
   font-size: 0.78rem;
   font-weight: 600;
   padding: 0.22rem 1.5rem 0.22rem 0.45rem;
   border-radius: var(--radius-sm);
-  border-color: var(--portal-border);
+  background-color: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.15);
+  color: #f1f5f9;
+}
+
+.picker-select option {
+  background-color: #161d2e;
+  color: #f1f5f9;
 }
 
 .year-select {
@@ -324,7 +366,7 @@ onBeforeUnmount(() => {
   text-align: center;
   font-size: 0.7rem;
   font-weight: 700;
-  color: var(--sunset-slate);
+  color: #94a3b8;
   padding: 0.25rem 0;
 }
 
@@ -335,18 +377,18 @@ onBeforeUnmount(() => {
   border-radius: var(--radius-sm);
   font-size: 0.8rem;
   font-weight: 500;
-  color: var(--sunset-ink);
+  color: #e2e8f0;
   cursor: pointer;
   transition: background-color 0.12s ease, color 0.12s ease, transform 0.12s ease;
 }
 
 .day-cell:hover {
-  background-color: var(--sunset-coral-soft);
-  color: var(--sunset-coral-hover);
+  background-color: rgba(239, 131, 84, 0.2);
+  color: #ffbfa3;
 }
 
 .day-cell.is-outside {
-  color: #A0A7B4;
+  color: #64748b;
 }
 
 .day-cell.is-today:not(.is-selected) {
@@ -365,14 +407,14 @@ onBeforeUnmount(() => {
   border: none;
   font-size: 0.76rem;
   font-weight: 600;
-  color: var(--sunset-coral-hover);
+  color: #ffbfa3;
   padding: 0.15rem 0.35rem;
   border-radius: var(--radius-sm);
   cursor: pointer;
 }
 
 .btn-link-subtle:hover {
-  background: var(--portal-surface-subtle);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 /* Popover Motion */
