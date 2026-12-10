@@ -12,9 +12,7 @@
     </h4>
     <p class="text-muted small mb-4">Complete your academic profile to get started.</p>
 
-    <div v-if="message" class="alert py-2 small" :class="success ? 'alert-success' : 'alert-danger'">
-      {{ message }}
-    </div>
+    <FormBanner :message="message" :success="success" />
 
     <form @submit.prevent="register">
       <div class="row g-3">
@@ -25,7 +23,16 @@
 
         <div class="col-12 col-sm-6">
           <label for="email" class="form-label small fw-semibold text-secondary">Email</label>
-          <input type="email" class="form-control" id="email" v-model="student.email" placeholder="student@college.edu" required />
+          <input
+            type="email"
+            class="form-control"
+            :class="{ 'is-invalid': errors.email }"
+            id="email"
+            v-model="student.email"
+            placeholder="student@college.edu"
+            required
+          />
+          <div v-if="errors.email" class="invalid-feedback d-block">{{ errors.email }}</div>
         </div>
 
         <div class="col-12 col-sm-6">
@@ -49,21 +56,54 @@
               <Eye v-else :size="16" />
             </button>
           </div>
+          <PasswordStrengthMeter :password="student.password" />
         </div>
 
         <div class="col-12 col-sm-6">
           <label for="phone" class="form-label small fw-semibold text-secondary">Phone</label>
-          <input type="tel" class="form-control" id="phone" v-model="student.phone" placeholder="Enter phone number" required />
+          <input
+            type="tel"
+            class="form-control"
+            :class="{ 'is-invalid': errors.phone }"
+            id="phone"
+            v-model="student.phone"
+            placeholder="Enter phone number"
+            required
+          />
+          <div v-if="errors.phone" class="invalid-feedback d-block">{{ errors.phone }}</div>
         </div>
 
         <div class="col-12 col-sm-4">
           <label for="age" class="form-label small fw-semibold text-secondary">Age</label>
-          <input type="number" class="form-control" id="age" v-model="student.age" placeholder="Age" required />
+          <input
+            type="number"
+            min="15"
+            max="60"
+            class="form-control"
+            :class="{ 'is-invalid': errors.age }"
+            id="age"
+            v-model="student.age"
+            placeholder="Age"
+            required
+          />
+          <div v-if="errors.age" class="invalid-feedback d-block">{{ errors.age }}</div>
         </div>
 
         <div class="col-12 col-sm-4">
           <label for="cgpa" class="form-label small fw-semibold text-secondary">CGPA</label>
-          <input type="number" step="0.01" class="form-control" id="cgpa" v-model="student.cgpa" placeholder="e.g. 8.50" required />
+          <input
+            type="number"
+            step="0.01"
+            min="0"
+            max="10"
+            class="form-control"
+            :class="{ 'is-invalid': errors.cgpa }"
+            id="cgpa"
+            v-model="student.cgpa"
+            placeholder="e.g. 8.50"
+            required
+          />
+          <div v-if="errors.cgpa" class="invalid-feedback d-block">{{ errors.cgpa }}</div>
         </div>
 
         <div class="col-12 col-sm-4">
@@ -79,7 +119,7 @@
     </form>
 
     <div class="text-center border-top pt-3">
-      <router-link to="/login" class="small text-decoration-none fw-semibold text-coral">
+      <router-link to="/" class="small text-decoration-none fw-semibold text-coral">
         Already have an account? Sign in
       </router-link>
     </div>
@@ -90,13 +130,18 @@
 import { Eye, EyeOff, UserPlus } from "lucide-vue-next";
 import AuthLayout from "../components/ui/AuthLayout.vue";
 import TypingText from "../components/ui/TypingText.vue";
+import PasswordStrengthMeter from "../components/ui/PasswordStrengthMeter.vue";
+import FormBanner from "../components/ui/FormBanner.vue";
 import { registerStudent } from "../services/api";
+import { validateEmail, validateCgpa, validateAge, validatePhone } from "../utils/validation";
 
 export default {
   name: "StudentRegister",
   components: {
     AuthLayout,
     TypingText,
+    PasswordStrengthMeter,
+    FormBanner,
     Eye,
     EyeOff,
     UserPlus,
@@ -119,8 +164,24 @@ export default {
       success: false,
     };
   },
+  computed: {
+    errors() {
+      return {
+        email: validateEmail(this.student.email),
+        phone: validatePhone(this.student.phone),
+        age: validateAge(this.student.age),
+        cgpa: validateCgpa(this.student.cgpa),
+      };
+    },
+  },
   methods: {
     async register() {
+      const firstErr = Object.values(this.errors).find(Boolean);
+      if (firstErr) {
+        this.success = false;
+        this.message = firstErr;
+        return;
+      }
       this.isSubmitting = true;
       try {
         const response = await registerStudent(this.student);

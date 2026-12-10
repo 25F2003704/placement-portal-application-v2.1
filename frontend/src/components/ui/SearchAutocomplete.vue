@@ -1,8 +1,9 @@
 <template>
-  <div class="ac-root" ref="rootRef">
+  <div class="ac-root" :class="{ 'is-spotlight': spotlight }" ref="rootRef">
     <div class="ac-input-wrap">
-      <Search :size="15" class="ac-search-icon" />
+      <Search :size="spotlight ? 17 : 15" class="ac-search-icon" />
       <input
+        ref="inputRef"
         type="text"
         class="form-control form-control-sm ac-input"
         :placeholder="placeholder"
@@ -12,7 +13,7 @@
         @keydown.down.prevent="moveHighlight(1)"
         @keydown.up.prevent="moveHighlight(-1)"
         @keydown.enter.prevent="selectHighlighted"
-        @keydown.escape="isOpen = false"
+        @keydown.escape="spotlight ? $emit('close') : (isOpen = false)"
       />
       <button
         v-if="modelValue"
@@ -26,7 +27,12 @@
     </div>
 
     <Transition name="ac-drop">
-      <div v-if="isOpen && (modelValue.trim() || totalResults > 0)" class="ac-dropdown shadow-lg" role="listbox">
+      <div
+        v-if="(spotlight || isOpen) && (modelValue.trim() || totalResults > 0)"
+        class="ac-dropdown"
+        :class="{ 'shadow-lg': !spotlight }"
+        role="listbox"
+      >
         <div v-if="filteredGroups.length === 0" class="ac-empty small text-muted text-center py-3 px-3">
           No matches for "{{ modelValue }}"
         </div>
@@ -68,12 +74,20 @@ const props = defineProps({
   modelValue: { type: String, default: "" },
   placeholder: { type: String, default: "Search..." },
   groups: { type: Array, default: () => [] }, // [{ category: 'Companies', items: [{ id, label, sub, meta, actionPayload }] }]
+  spotlight: { type: Boolean, default: false },
 });
 
-const emit = defineEmits(["update:modelValue", "select"]);
+const emit = defineEmits(["update:modelValue", "select", "close"]);
 
 const rootRef = ref(null);
+const inputRef = ref(null);
 const isOpen = ref(false);
+
+function focusInput() {
+  inputRef.value?.focus();
+}
+
+defineExpose({ focusInput });
 const highlightedIndex = ref(-1);
 
 const filteredGroups = computed(() => {
@@ -158,6 +172,71 @@ onBeforeUnmount(() => {
   position: relative;
   width: 100%;
   max-width: 420px;
+}
+
+.ac-root.is-spotlight {
+  max-width: 100%;
+}
+
+.ac-root.is-spotlight .ac-input {
+  height: 48px;
+  padding-left: 2.65rem;
+  padding-right: 2.5rem;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  color: #1e293b;
+  font-size: 0.96rem;
+}
+
+.ac-root.is-spotlight .ac-input::placeholder {
+  color: #64748b;
+}
+
+.ac-root.is-spotlight .ac-input:focus {
+  background: transparent;
+  color: #0f172a;
+}
+
+.ac-root.is-spotlight .ac-search-icon {
+  left: 1rem;
+  color: #ef8354;
+}
+
+.ac-root.is-spotlight .ac-clear-btn {
+  color: #64748b;
+}
+
+.ac-root.is-spotlight .ac-dropdown {
+  position: static;
+  margin-top: 0;
+  background: transparent;
+  border: none;
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 0;
+  max-height: 360px;
+}
+
+.ac-root.is-spotlight .ac-category-header {
+  color: #64748b;
+}
+
+.ac-root.is-spotlight .ac-item-label {
+  color: #1e293b;
+}
+
+.ac-root.is-spotlight .ac-item-sub {
+  color: #64748b;
+}
+
+.ac-root.is-spotlight .ac-item:hover,
+.ac-root.is-spotlight .ac-item.is-active {
+  background: rgba(239, 131, 84, 0.12);
+}
+
+.ac-root.is-spotlight .ac-item-meta {
+  background: rgba(15, 23, 42, 0.06);
+  color: #475569;
 }
 
 .ac-input-wrap {

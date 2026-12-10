@@ -67,12 +67,14 @@
             :key="cell.key"
             type="button"
             class="day-cell"
+            :disabled="cell.isDisabled"
             :class="{
               'is-outside': !cell.inCurrentMonth,
               'is-today': cell.isToday,
               'is-selected': cell.iso === modelValue,
+              'is-disabled': cell.isDisabled,
             }"
-            @click="selectDate(cell.iso)"
+            @click="selectDate(cell.iso, cell.isDisabled)"
           >
             {{ cell.day }}
           </button>
@@ -100,6 +102,7 @@ const props = defineProps({
   placeholder: { type: String, default: "Pick a date" },
   required: { type: Boolean, default: false },
   placement: { type: String, default: "top" }, // top | bottom
+  minDate: { type: String, default: "" }, // 'today' | 'YYYY-MM-DD'
 });
 
 const emit = defineEmits(["update:modelValue"]);
@@ -164,6 +167,11 @@ const displayLabel = computed(() => {
 
 const todayIso = toIso(now);
 
+const resolvedMinIso = computed(() => {
+  if (!props.minDate) return "";
+  return props.minDate === "today" ? todayIso : props.minDate;
+});
+
 const calendarCells = computed(() => {
   const firstDay = new Date(viewYear.value, viewMonth.value, 1);
   const startOffset = firstDay.getDay();
@@ -179,6 +187,7 @@ const calendarCells = computed(() => {
       iso,
       inCurrentMonth: d.getMonth() === viewMonth.value,
       isToday: iso === todayIso,
+      isDisabled: Boolean(resolvedMinIso.value && iso < resolvedMinIso.value),
     });
   }
   return cells;
@@ -223,7 +232,8 @@ function nextMonth() {
   }
 }
 
-function selectDate(iso) {
+function selectDate(iso, disabled = false) {
+  if (disabled) return;
   emit("update:modelValue", iso);
   isOpen.value = false;
 }
@@ -400,6 +410,12 @@ onBeforeUnmount(() => {
   background-color: var(--sunset-coral);
   color: #FFFFFF;
   font-weight: 700;
+}
+
+.day-cell.is-disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+  pointer-events: none;
 }
 
 .btn-link-subtle {

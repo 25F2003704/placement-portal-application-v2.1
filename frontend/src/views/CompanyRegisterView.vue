@@ -12,9 +12,7 @@
     </h4>
     <p class="text-muted small mb-4">Accounts are activated after administrator approval.</p>
 
-    <div v-if="message" class="alert py-2 small" :class="success ? 'alert-success' : 'alert-danger'">
-      {{ message }}
-    </div>
+    <FormBanner :message="message" :success="success" />
 
     <form @submit.prevent="register">
       <div class="row g-3">
@@ -25,7 +23,16 @@
 
         <div class="col-12 col-sm-6">
           <label for="email" class="form-label small fw-semibold text-secondary">Email</label>
-          <input type="email" class="form-control" id="email" v-model="company.email" placeholder="hr@company.com" required />
+          <input
+            type="email"
+            class="form-control"
+            :class="{ 'is-invalid': errors.email }"
+            id="email"
+            v-model="company.email"
+            placeholder="hr@company.com"
+            required
+          />
+          <div v-if="errors.email" class="invalid-feedback d-block">{{ errors.email }}</div>
         </div>
 
         <div class="col-12">
@@ -49,6 +56,7 @@
               <Eye v-else :size="16" />
             </button>
           </div>
+          <PasswordStrengthMeter :password="company.password" />
         </div>
 
         <div class="col-12 col-sm-6">
@@ -63,7 +71,16 @@
 
         <div class="col-12">
           <label for="website" class="form-label small fw-semibold text-secondary">Website</label>
-          <input type="text" class="form-control" id="website" v-model="company.website" placeholder="https://company.com" />
+          <input
+            type="text"
+            class="form-control"
+            :class="{ 'is-invalid': errors.website }"
+            id="website"
+            v-model="company.website"
+            placeholder="https://company.com"
+            @blur="company.website = normalizeWebsiteUrl(company.website)"
+          />
+          <div v-if="errors.website" class="invalid-feedback d-block">{{ errors.website }}</div>
         </div>
       </div>
 
@@ -74,7 +91,7 @@
     </form>
 
     <div class="text-center border-top pt-3">
-      <router-link to="/login" class="small text-decoration-none fw-semibold text-coral">
+      <router-link to="/" class="small text-decoration-none fw-semibold text-coral">
         Already have an account? Sign in
       </router-link>
     </div>
@@ -85,13 +102,18 @@
 import { Eye, EyeOff, Building2 } from "lucide-vue-next";
 import AuthLayout from "../components/ui/AuthLayout.vue";
 import TypingText from "../components/ui/TypingText.vue";
+import PasswordStrengthMeter from "../components/ui/PasswordStrengthMeter.vue";
+import FormBanner from "../components/ui/FormBanner.vue";
 import { registerCompany } from "../services/api";
+import { validateEmail, validateUrl, normalizeWebsiteUrl } from "../utils/validation";
 
 export default {
   name: "CompanyRegister",
   components: {
     AuthLayout,
     TypingText,
+    PasswordStrengthMeter,
+    FormBanner,
     Eye,
     EyeOff,
     Building2,
@@ -112,8 +134,24 @@ export default {
       success: false,
     };
   },
+  computed: {
+    errors() {
+      return {
+        email: validateEmail(this.company.email),
+        website: validateUrl(this.company.website),
+      };
+    },
+  },
   methods: {
+    normalizeWebsiteUrl,
     async register() {
+      this.company.website = normalizeWebsiteUrl(this.company.website);
+      const firstErr = Object.values(this.errors).find(Boolean);
+      if (firstErr) {
+        this.success = false;
+        this.message = firstErr;
+        return;
+      }
       this.isSubmitting = true;
       try {
         const response = await registerCompany(this.company);

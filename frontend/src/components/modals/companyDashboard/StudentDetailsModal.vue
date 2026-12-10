@@ -4,15 +4,28 @@
     :visible="visible && !!selectedApplicant"
     :origin-rect="originRect"
     max-width="760px"
+    theme="glass-light"
     :z-index="1075"
     @close="emit('close')"
   >
-    <div class="modal-header modal-header-ink text-white">
-      <div class="d-flex align-items-center gap-2">
-        <UserCheck :size="18" class="text-coral" />
-        <h5 class="modal-title fw-bold mb-0">Candidate Profile & Evaluation</h5>
+    <div class="company-modal-header px-4 py-3 d-flex align-items-center justify-content-between">
+      <div class="d-flex align-items-center gap-3 min-w-0">
+        <ProfileAvatar
+          :src="candidateAvatarSrc"
+          :name="selectedApplicant?.student_name || 'Candidate'"
+          :size="38"
+          ring-offset="#ffffff"
+        />
+        <div class="min-w-0">
+          <h5 class="company-modal-title text-truncate mb-0">Candidate Profile &amp; Evaluation</h5>
+          <p v-if="selectedApplicant" class="company-modal-subtitle mb-0 text-truncate">
+            {{ selectedApplicant.student_name }} · {{ selectedApplicant.drive_title }}
+          </p>
+        </div>
       </div>
-      <button type="button" class="btn-close btn-close-white" aria-label="Close" @click="emit('close')"></button>
+      <button type="button" class="company-close-btn" aria-label="Close" @click="emit('close')">
+        <X :size="18" />
+      </button>
     </div>
 
     <div class="modal-body p-4" v-if="selectedApplicant">
@@ -83,7 +96,7 @@
                 <div class="row g-3 mb-3">
                   <div class="col-md-6">
                     <label class="form-label small fw-semibold text-secondary">Interview Date</label>
-                    <DatePicker v-model="interviewForm.interview_date" placeholder="Pick interview date" required />
+                    <DatePicker v-model="interviewForm.interview_date" placeholder="Pick interview date" min-date="today" required />
                   </div>
                   <div class="col-md-6">
                     <label class="form-label small fw-semibold text-secondary">Interview Time</label>
@@ -162,11 +175,14 @@
 </template>
 
 <script setup>
-import { UserCheck, User, Briefcase, FileText, CheckCircle2, XCircle, Calendar } from "lucide-vue-next";
+import { computed } from "vue";
+import { User, Briefcase, FileText, CheckCircle2, XCircle, Calendar, X } from "lucide-vue-next";
 import StatusBadge from "../../ui/StatusBadge.vue";
 import DatePicker from "../../ui/DatePicker.vue";
 import TimePicker from "../../ui/TimePicker.vue";
 import EmergingDialog from "../../ui/EmergingDialog.vue";
+import ProfileAvatar from "../../ui/ProfileAvatar.vue";
+import { getStudentDemoAvatar } from "../../../utils/demoAvatars";
 
 const { visible, originRect, selectedApplicant, interviewForm, applicantStatus } = defineProps({
   visible: Boolean,
@@ -177,18 +193,68 @@ const { visible, originRect, selectedApplicant, interviewForm, applicantStatus }
 });
 
 const emit = defineEmits(["resume", "shortlist", "reject", "schedule", "select", "close"]);
+
+const candidateAvatarSrc = computed(() => {
+  const a = selectedApplicant || {};
+  return (
+    a.profile_picture ||
+    a.avatar_url ||
+    a.student_profile_picture ||
+    (a.student_id ? localStorage.getItem(`skillbridge_avatar_student_${a.student_id}`) : "") ||
+    getStudentDemoAvatar(a) ||
+    ""
+  );
+});
 </script>
 
 <style scoped>
-.modal-header-ink {
-  background: #2D3142;
-  border-bottom: 1px solid rgba(191, 192, 192, 0.2);
+.company-modal-header {
+  background: rgba(255, 255, 255, 0.45);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.07);
+}
+
+.company-modal-title {
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--sunset-ink, #2d3142);
+  letter-spacing: -0.02em;
+}
+
+.company-modal-subtitle {
+  font-size: 0.77rem;
+  color: var(--sunset-slate, #4f5d75);
+  margin-top: 1px;
+}
+
+.company-close-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #64748b;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  outline: none;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.company-close-btn:hover {
+  background: rgba(15, 23, 42, 0.06);
+  color: var(--sunset-ink, #2d3142);
+}
+
+.company-close-btn:focus-visible {
+  box-shadow: 0 0 0 2px rgba(239, 131, 84, 0.45);
 }
 
 .detail-section {
-  background: var(--portal-surface-subtle);
-  border: 1px solid var(--portal-border);
-  border-radius: var(--radius-md);
-  padding: 1rem;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 12px;
+  padding: 1.05rem 1.2rem;
+  box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.05);
 }
 </style>

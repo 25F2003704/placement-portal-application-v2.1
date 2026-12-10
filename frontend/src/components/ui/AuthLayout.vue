@@ -21,7 +21,7 @@
     <nav class="navbar auth-topbar navbar-dark px-3 px-md-4 py-2 position-relative">
       <div class="container-xl px-0 d-flex align-items-center justify-content-between">
         <router-link to="/" class="navbar-brand mb-0 d-flex align-items-center text-decoration-none">
-          <PlacePathLogo :size="40" :show-tagline="true" />
+          <SkillBridgeLogo :size="40" :show-tagline="true" />
         </router-link>
       </div>
     </nav>
@@ -37,7 +37,7 @@
 
 <script setup>
 import { computed } from "vue";
-import PlacePathLogo from "./PlacePathLogo.vue";
+import SkillBridgeLogo from "./SkillBridgeLogo.vue";
 import GhostFibers from "./GhostFibers.vue";
 
 const props = defineProps({

@@ -6,6 +6,7 @@
     :active-nav="activeSection"
     :user-name="student.name || 'Student'"
     :user-subtitle="student.branch ? `${student.branch} · CGPA ${student.cgpa ?? '-'}` : student.email"
+    :user-avatar="avatarSrc"
     :searchable="true"
     v-model:search-value="searchQuery"
     :search-groups="searchGroups"
@@ -30,17 +31,35 @@
     </template>
 
     <input type="file" ref="resumeInput" class="d-none" accept=".pdf" @change="handleFileUpload" />
+    <input type="file" ref="avatarInput" class="d-none" accept="image/*" @change="handleAvatarUpload" />
 
     <Transition name="gooey-tab" mode="out-in">
       <!-- OVERVIEW: Finexy + Jobie Student Workspace -->
       <div v-if="activeSection === 'overview'" key="overview">
         <!-- Greeting Header -->
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4 stagger-item" style="--stagger-i: 0;">
-          <div class="min-w-0">
-            <h3 class="bento-greeting-title mb-1">{{ greetingPrefix }}, {{ student.name || "Student" }}</h3>
-            <p class="bento-greeting-sub mb-0">
-              Stay on top of your applications, monitor interview progress, and discover drives.
-            </p>
+          <div class="d-flex align-items-center gap-3 min-w-0">
+            <ProfileAvatar
+              :src="avatarSrc"
+              :name="student.name || 'Student'"
+              :size="56"
+              :needs-photo="!avatarSrc"
+            />
+            <div class="min-w-0">
+              <div class="d-flex align-items-center gap-2 flex-wrap">
+                <h3 class="bento-greeting-title mb-1">{{ greetingPrefix }}, {{ student.name || "Student" }}</h3>
+                <span
+                  v-if="!avatarSrc"
+                  class="badge portal-badge"
+                  style="background: rgba(239, 131, 84, 0.16); color: #bf4520;"
+                >
+                  Photo Required
+                </span>
+              </div>
+              <p class="bento-greeting-sub mb-0">
+                Stay on top of your applications, monitor interview progress, and discover drives.
+              </p>
+            </div>
           </div>
           <div class="d-flex flex-wrap align-items-center gap-3 flex-shrink-0">
             <button type="button" class="btn-pill-circle" @click="openEditProfile($event)">
@@ -76,6 +95,51 @@
         </div>
 
         <template v-else>
+        <!-- First-Login Quickstart Strip (#26) -->
+        <Transition name="quickstart-collapse">
+          <div
+            v-if="applications.length === 0 && !quickstartDismissed"
+            class="portal-card px-3 px-md-4 py-2 mb-4 quickstart-strip d-flex flex-wrap align-items-center justify-content-between gap-2 stagger-item"
+            style="--stagger-i: 0;"
+          >
+            <div class="d-flex flex-wrap align-items-center gap-2 gap-md-3">
+              <span class="badge bg-coral-soft portal-badge">Quickstart</span>
+              <div class="quickstart-steps">
+                <button
+                  type="button"
+                  class="quickstart-step"
+                  :class="{ 'is-done': student.resume_uploaded }"
+                  @click="triggerResumeUpload"
+                >
+                  <span class="step-num">
+                    <CheckCircle2 v-if="student.resume_uploaded" :size="12" />
+                    <span v-else>1</span>
+                  </span>
+                  <span class="step-label">Upload PDF</span>
+                </button>
+                <span class="step-divider" aria-hidden="true"></span>
+                <button type="button" class="quickstart-step" @click="switchSection('companies')">
+                  <span class="step-num">2</span>
+                  <span class="step-label">Browse Drives</span>
+                </button>
+                <span class="step-divider" aria-hidden="true"></span>
+                <button type="button" class="quickstart-step" @click="switchSection('applications')">
+                  <span class="step-num">3</span>
+                  <span class="step-label">Track Stages</span>
+                </button>
+              </div>
+            </div>
+            <button
+              type="button"
+              class="btn btn-sm p-1 text-muted border-0 bg-transparent ms-auto"
+              aria-label="Dismiss quickstart"
+              @click="dismissQuickstart"
+            >
+              <X :size="14" />
+            </button>
+          </div>
+        </Transition>
+
         <!-- Upcoming Interview Strip -->
         <div
           v-if="nextInterview"
@@ -156,7 +220,7 @@
               </div>
 
               <div class="row g-2">
-                <div class="col-5 d-flex">
+                <div class="col-4 d-flex">
                   <div class="bento-subtile p-2 h-100 w-100">
                     <div class="bento-subtile-label mt-0 mb-1">Branch</div>
                     <div class="fw-bold small text-dark">{{ student.branch || "N/A" }}</div>
@@ -168,10 +232,12 @@
                     <div class="fw-bold small text-dark">{{ student.cgpa ?? "N/A" }}</div>
                   </div>
                 </div>
-                <div class="col-4 d-flex">
+                <div class="col-5 d-flex">
                   <div class="bento-subtile p-2 h-100 w-100">
                     <div class="bento-subtile-label mt-0 mb-1">Phone</div>
-                    <div class="fw-bold small text-dark text-truncate">{{ student.contact || "N/A" }}</div>
+                    <div class="fw-bold text-dark text-nowrap" style="font-size: 0.78rem; font-variant-numeric: tabular-nums;">
+                      {{ student.contact || "N/A" }}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -215,7 +281,15 @@
                   class="flex-shrink-0 stage-donut-svg"
                   @mouseleave="hoveredStage = null"
                 >
-                  <circle cx="50" cy="50" r="36" fill="none" stroke="#dfe3ea" stroke-width="10" />
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="36"
+                    fill="none"
+                    :stroke="applications.length === 0 ? '#cbd5e1' : '#dfe3ea'"
+                    :stroke-width="applications.length === 0 ? 7 : 10"
+                    :stroke-dasharray="applications.length === 0 ? '4 4' : undefined"
+                  />
                   <!-- Visible animated arcs (pointer-events: none so stroke-width change never jitters hit-testing) -->
                   <circle
                     v-for="seg in donutSegments"
@@ -251,28 +325,54 @@
                     @mouseenter="hoveredStage = seg.label"
                     @click="inspectStage(seg.status)"
                   />
-                  <text
-                    x="50"
-                    y="48"
-                    text-anchor="middle"
-                    fill="#1E293B"
-                    font-size="17"
-                    font-weight="800"
-                    style="pointer-events: none;"
-                  >
-                    {{ activeStageInfo ? activeStageInfo.count : applications.length }}
-                  </text>
-                  <text
-                    x="50"
-                    y="61"
-                    text-anchor="middle"
-                    fill="#64748B"
-                    font-size="7.5"
-                    font-weight="600"
-                    style="pointer-events: none;"
-                  >
-                    {{ activeStageInfo ? activeStageInfo.label : "Total" }}
-                  </text>
+                  <template v-if="applications.length === 0">
+                    <text
+                      x="50"
+                      y="47"
+                      text-anchor="middle"
+                      fill="#64748b"
+                      font-size="7"
+                      font-weight="600"
+                      style="pointer-events: none;"
+                    >
+                      No applications
+                    </text>
+                    <text
+                      x="50"
+                      y="57"
+                      text-anchor="middle"
+                      fill="#64748b"
+                      font-size="7"
+                      font-weight="600"
+                      style="pointer-events: none;"
+                    >
+                      yet
+                    </text>
+                  </template>
+                  <template v-else>
+                    <text
+                      x="50"
+                      y="48"
+                      text-anchor="middle"
+                      fill="#1E293B"
+                      font-size="17"
+                      font-weight="800"
+                      style="pointer-events: none;"
+                    >
+                      {{ activeStageInfo ? activeStageInfo.count : applications.length }}
+                    </text>
+                    <text
+                      x="50"
+                      y="61"
+                      text-anchor="middle"
+                      fill="#64748B"
+                      font-size="7.5"
+                      font-weight="600"
+                      style="pointer-events: none;"
+                    >
+                      {{ activeStageInfo ? activeStageInfo.label : "Total" }}
+                    </text>
+                  </template>
                 </svg>
 
                 <div class="d-flex flex-column gap-1 flex-grow-1 min-w-0">
@@ -492,9 +592,11 @@
       :visible="showEditModal"
       :editProfile="editProfile"
       :student="student"
+      :avatar-src="avatarSrc"
       :origin-rect="editOriginRect"
       @close="showEditModal = false"
       @save="saveProfile"
+      @upload-avatar="triggerAvatarUpload"
     />
 
     <ApplicationDetailsModal
@@ -513,6 +615,13 @@
       :drive-title="celebrationTarget?.driveTitle || ''"
       @close="showCelebration = false"
       @inspect="inspectCelebratedApp"
+    />
+
+    <AvatarCropModal
+      :visible="showCropModal"
+      :image-src="pendingAvatarSrc"
+      @close="showCropModal = false"
+      @save="saveCroppedAvatar"
     />
   </DashboardShell>
 </template>
@@ -538,9 +647,12 @@ import {
   Calendar,
   MapPin,
   Video,
+  X,
 } from "lucide-vue-next";
 
 import DashboardShell from "../components/ui/DashboardShell.vue";
+import ProfileAvatar from "../components/ui/ProfileAvatar.vue";
+import AvatarCropModal from "../components/ui/AvatarCropModal.vue";
 import StatCard from "../components/ui/StatCard.vue";
 import StatusBadge from "../components/ui/StatusBadge.vue";
 import EmptyState from "../components/ui/EmptyState.vue";
@@ -552,6 +664,7 @@ import EditProfileModal from "../components/modals/studentDashboard/EditProfileM
 import ApplicationDetailsModal from "../components/modals/studentDashboard/ApplicationDetailsModal.vue";
 
 import { useToast } from "../composables/useToast";
+import { getStudentDemoAvatar } from "../utils/demoAvatars";
 import { logout } from "../services/logout";
 import {
   getStudentDashboard,
@@ -650,6 +763,77 @@ function inspectStage(status) {
 const appStatusFilter = ref("All");
 const isInitialLoading = ref(true);
 const isRefreshing = ref(false);
+const avatarInput = ref(null);
+const localAvatar = ref("");
+const showCropModal = ref(false);
+const pendingAvatarSrc = ref("");
+
+const avatarStorageKey = computed(() => {
+  const uid = student.value?.id || localStorage.getItem("user_id") || "default";
+  return `skillbridge_avatar_student_${uid}`;
+});
+
+const avatarSrc = computed(
+  () =>
+    student.value?.profile_picture ||
+    student.value?.avatar_url ||
+    localAvatar.value ||
+    getStudentDemoAvatar(student.value) ||
+    ""
+);
+
+const quickstartDismissed = ref(false);
+
+function loadQuickstartState() {
+  const uid = student.value?.id || localStorage.getItem("user_id") || "default";
+  quickstartDismissed.value = localStorage.getItem(`skillbridge_quickstart_dismissed_${uid}`) === "1";
+}
+
+function dismissQuickstart() {
+  const uid = student.value?.id || localStorage.getItem("user_id") || "default";
+  quickstartDismissed.value = true;
+  localStorage.setItem(`skillbridge_quickstart_dismissed_${uid}`, "1");
+}
+
+function loadStoredAvatar() {
+  localAvatar.value = localStorage.getItem(avatarStorageKey.value) || "";
+}
+
+function triggerAvatarUpload() {
+  avatarInput.value?.click();
+}
+
+function handleAvatarUpload(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  if (!file.type.startsWith("image/")) {
+    showToast("Please select a valid image file (PNG, JPG, WebP).", "error");
+    event.target.value = "";
+    return;
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    showToast("Please pick an image under 5 MB.", "error");
+    event.target.value = "";
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => {
+    const dataUrl = typeof reader.result === "string" ? reader.result : "";
+    if (!dataUrl) return;
+    pendingAvatarSrc.value = dataUrl;
+    showCropModal.value = true;
+  };
+  reader.readAsDataURL(file);
+  event.target.value = "";
+}
+
+function saveCroppedAvatar(croppedDataUrl) {
+  localAvatar.value = croppedDataUrl;
+  localStorage.setItem(avatarStorageKey.value, croppedDataUrl);
+  showCropModal.value = false;
+  pendingAvatarSrc.value = "";
+  showToast("Profile photo updated.", "success");
+}
 
 const nextInterview = computed(() => {
   const scheduled = applications.value.filter(
@@ -743,6 +927,8 @@ async function loadDashboard() {
     if (dashboard?.success) {
       student.value = dashboard.student || {};
       stats.value = dashboard.stats || {};
+      loadStoredAvatar();
+      loadQuickstartState();
     }
     if (drives?.success) companies.value = drives.companies || [];
     if (applicationResponse?.success) {
@@ -995,6 +1181,69 @@ onMounted(() => loadDashboard());
 
 .interview-strip {
   border-left: 3px solid #38BDF8;
+}
+
+.quickstart-steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.quickstart-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.28rem 0.68rem;
+  border-radius: 999px;
+  border: 1px solid rgba(30, 41, 59, 0.1);
+  background: rgba(255, 255, 255, 0.3);
+  color: #1e293b;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.quickstart-step:hover {
+  transform: translateY(-1px);
+  background: rgba(255, 255, 255, 0.65);
+  border-color: rgba(239, 131, 84, 0.45);
+}
+
+.quickstart-step.is-done {
+  border-color: rgba(16, 185, 129, 0.35);
+  background: rgba(16, 185, 129, 0.12);
+  color: #065f46;
+}
+
+.step-num {
+  width: 17px;
+  height: 17px;
+  border-radius: 999px;
+  background: rgba(30, 41, 59, 0.08);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.step-divider {
+  width: 16px;
+  height: 1px;
+  background: rgba(100, 116, 139, 0.35);
+}
+
+.quickstart-collapse-enter-active,
+.quickstart-collapse-leave-active {
+  transition: opacity 0.24s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.quickstart-collapse-enter-from,
+.quickstart-collapse-leave-to {
+  opacity: 0;
+  transform: translateY(-8px) scale(0.985);
 }
 
 .interview-strip-icon {

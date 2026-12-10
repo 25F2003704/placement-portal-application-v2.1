@@ -19,6 +19,9 @@
           :vignette="0.12"
           :glow="0.85"
           :brightness="0.9"
+          :dpr="1"
+          :max-fps="30"
+          :particles="0.35"
         />
       </div>
     </div>
@@ -38,7 +41,7 @@
       <div>
         <!-- Minimalist Brand Header + Mobile Close -->
         <div class="d-flex align-items-center justify-content-between px-3 pt-3 pb-2">
-          <PlacePathLogo :size="26" :show-tagline="false" :show-version="false" />
+          <SkillBridgeLogo :size="26" :show-tagline="false" :show-version="false" />
           <button
             type="button"
             class="btn-close btn-close-white d-lg-none"
@@ -85,10 +88,13 @@
 
       <!-- Bottom User Card & Logout -->
       <div class="sidebar-footer p-3">
-        <div class="user-mini-card d-flex align-items-center gap-2 mb-2">
-          <div class="user-mini-avatar">
-            {{ (userName || roleLabel || "U").charAt(0).toUpperCase() }}
-          </div>
+        <div class="user-mini-card d-flex align-items-center gap-3 mb-2">
+          <ProfileAvatar
+            :src="userAvatar"
+            :name="userName || roleLabel"
+            :size="36"
+            ring-offset="#0b0f19"
+          />
           <div class="min-w-0 flex-grow-1">
             <div class="small fw-semibold text-white text-truncate">{{ userName || roleLabel }}</div>
             <div class="text-truncate" style="font-size: 0.7rem; color: rgba(255,255,255,0.58);">
@@ -129,16 +135,56 @@
             </div>
           </div>
 
-          <!-- Dead-Centre Categorized Search -->
+          <!-- Dead-Centre Spotlight Search Trigger -->
           <div v-if="searchable" class="topbar-center d-flex justify-content-center">
-            <SearchAutocomplete
-              :model-value="searchValue"
-              :placeholder="searchPlaceholder"
-              :groups="searchGroups"
-              @update:model-value="$emit('update:searchValue', $event)"
-              @select="$emit('selectSearchItem', $event)"
-            />
+            <div class="topbar-search-trigger-wrap">
+              <button
+                ref="searchTriggerRef"
+                type="button"
+                class="topbar-search-trigger"
+                @click="openSearchSpotlight"
+              >
+                <Search :size="14" class="text-muted flex-shrink-0" />
+                <span class="text-truncate flex-grow-1 text-start" :class="searchValue ? 'text-dark fw-medium' : 'text-muted'">
+                  {{ searchValue || searchPlaceholder }}
+                </span>
+                <kbd class="search-kbd d-none d-sm-inline-flex">Ctrl K</kbd>
+              </button>
+              <button
+                v-if="searchValue"
+                type="button"
+                class="topbar-search-clear"
+                aria-label="Clear search"
+                @click="$emit('update:searchValue', '')"
+              >
+                <X :size="13" />
+              </button>
+            </div>
           </div>
+
+          <!-- Centered Blurred Spotlight Search Overlay -->
+          <Teleport to="body">
+            <Transition name="spotlight-fade">
+              <div
+                v-if="searchable && searchSpotlightOpen"
+                class="spotlight-backdrop"
+                @click.self="closeSearchSpotlight"
+              >
+                <div class="spotlight-card" role="dialog" aria-modal="true" aria-label="Dashboard search">
+                  <SearchAutocomplete
+                    ref="spotlightSearchRef"
+                    :spotlight="true"
+                    :model-value="searchValue"
+                    :placeholder="searchPlaceholder"
+                    :groups="searchGroups"
+                    @update:model-value="$emit('update:searchValue', $event)"
+                    @select="onSpotlightSelect"
+                    @close="closeSearchSpotlight"
+                  />
+                </div>
+              </div>
+            </Transition>
+          </Teleport>
 
           <!-- Right: Actions -->
           <div class="topbar-right d-flex align-items-center justify-content-end gap-2 flex-wrap flex-lg-nowrap">
@@ -158,11 +204,12 @@
 </template>
 
 <script setup>
-import { ref } from "vue";
-import { Menu, LogOut } from "lucide-vue-next";
-import PlacePathLogo from "./PlacePathLogo.vue";
+import { ref, nextTick, onMounted, onBeforeUnmount } from "vue";
+import { Menu, LogOut, Search, X } from "lucide-vue-next";
+import SkillBridgeLogo from "./SkillBridgeLogo.vue";
 import GhostFibers from "./GhostFibers.vue";
 import SearchAutocomplete from "./SearchAutocomplete.vue";
+import ProfileAvatar from "./ProfileAvatar.vue";
 
 defineProps({
   roleLabel: { type: String, required: true },
@@ -171,6 +218,7 @@ defineProps({
   activeNav: { type: String, default: "" },
   userName: { type: String, default: "" },
   userSubtitle: { type: String, default: "" },
+  userAvatar: { type: String, default: "" },
   searchable: { type: Boolean, default: false },
   searchValue: { type: String, default: "" },
   searchPlaceholder: { type: String, default: "Search..." },
@@ -180,11 +228,63 @@ defineProps({
 const emit = defineEmits(["update:activeNav", "update:searchValue", "selectSearchItem", "logout"]);
 
 const mobileOpen = ref(false);
+const searchSpotlightOpen = ref(false);
+const spotlightSearchRef = ref(null);
+const searchTriggerRef = ref(null);
 
 function selectNav(id) {
   emit("update:activeNav", id);
   mobileOpen.value = false;
 }
+
+async function openSearchSpotlight() {
+  if (!searchSpotlightOpen.value) {
+    searchSpotlightOpen.value = true;
+    await nextTick();
+  }
+  spotlightSearchRef.value?.focusInput?.();
+}
+
+function closeSearchSpotlight() {
+  searchSpotlightOpen.value = false;
+  nextTick(() => {
+    searchTriggerRef.value?.focus?.({ preventScroll: true });
+  });
+}
+
+function onSpotlightSelect(item) {
+  emit("selectSearchItem", item);
+  closeSearchSpotlight();
+}
+
+function onGlobalKeydown(e) {
+  if (e.key === "Escape" && searchSpotlightOpen.value) {
+    closeSearchSpotlight();
+    return;
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+    e.preventDefault();
+    if (searchSpotlightOpen.value) closeSearchSpotlight();
+    else openSearchSpotlight();
+    return;
+  }
+  if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    const tag = (document.activeElement?.tagName || "").toLowerCase();
+    const isEditable = tag === "input" || tag === "textarea" || tag === "select" || document.activeElement?.isContentEditable;
+    if (!isEditable) {
+      e.preventDefault();
+      openSearchSpotlight();
+    }
+  }
+}
+
+onMounted(() => {
+  document.addEventListener("keydown", onGlobalKeydown);
+});
+
+onBeforeUnmount(() => {
+  document.removeEventListener("keydown", onGlobalKeydown);
+});
 </script>
 
 <style scoped>
@@ -203,7 +303,7 @@ function selectNav(id) {
 .dashboard-fibers-layer {
   position: absolute;
   inset: 0;
-  opacity: 0.9;
+  opacity: 1;
 }
 
 .workspace-main {
@@ -230,7 +330,7 @@ function selectNav(id) {
     height: calc(100vh - 20px);
     overflow-y: auto;
     border-radius: 16px;
-    border: 1px solid rgba(255, 255, 255, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.45);
     box-shadow: 0 20px 50px -20px rgba(0, 0, 0, 0.55);
   }
 }
@@ -238,9 +338,9 @@ function selectNav(id) {
 .portal-sidebar {
   width: 240px;
   flex-shrink: 0;
-  background: rgba(6, 8, 14, 0.04);
-  backdrop-filter: blur(2px);
-  -webkit-backdrop-filter: blur(2px);
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   color: #FFFFFF;
   border: none;
   margin: 0 6px 0 8px;
@@ -460,5 +560,115 @@ function selectNav(id) {
   .portal-sidebar.is-open {
     transform: translateX(0);
   }
+}
+
+.topbar-search-trigger-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  align-items: center;
+}
+
+.topbar-search-trigger {
+  width: 100%;
+  height: 36px;
+  padding: 0 0.75rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.45);
+  border: 1px solid rgba(30, 41, 59, 0.12);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.83rem;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.topbar-search-trigger:hover {
+  background: rgba(255, 255, 255, 0.78);
+  border-color: rgba(239, 131, 84, 0.45);
+}
+
+.topbar-search-clear {
+  position: absolute;
+  right: 3.85rem;
+  background: transparent;
+  border: none;
+  color: #64748b;
+  padding: 0.2rem;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.topbar-search-clear:hover {
+  color: #0f172a;
+}
+
+.search-kbd {
+  font-family: var(--font-mono, monospace);
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 0.12rem 0.42rem;
+  border-radius: 5px;
+  background: rgba(15, 23, 42, 0.07);
+  color: #475569;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  flex-shrink: 0;
+}
+
+.search-kbd.is-dark {
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.82);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.spotlight-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1085;
+  background: rgba(15, 23, 42, 0.22);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: min(14vh, 110px) 1rem 1rem;
+}
+
+.spotlight-card {
+  width: 100%;
+  max-width: 600px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(12px) saturate(150%);
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    0 22px 52px -14px rgba(15, 23, 42, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.spotlight-fade-enter-active,
+.spotlight-fade-leave-active {
+  transition: opacity 0.2s ease;
+}
+
+.spotlight-fade-enter-active .spotlight-card,
+.spotlight-fade-leave-active .spotlight-card {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+}
+
+.spotlight-fade-enter-from,
+.spotlight-fade-leave-to {
+  opacity: 0;
+}
+
+.spotlight-fade-enter-from .spotlight-card,
+.spotlight-fade-leave-to .spotlight-card {
+  opacity: 0;
+  transform: translateY(-10px) scale(0.97);
 }
 </style>

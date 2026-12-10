@@ -45,6 +45,7 @@ interface GhostFibersProps {
   lightMode?: boolean;
   paused?: boolean;
   dpr?: number;
+  maxFps?: number;
   className?: string;
 }
 
@@ -86,6 +87,7 @@ type Settings = {
   lightMode: boolean;
   paused: boolean;
   dpr?: number;
+  maxFps: number;
 };
 
 type Program = { program: WebGLProgram; uniforms: Record<string, WebGLUniformLocation | null> };
@@ -96,8 +98,8 @@ type Camera = { eye: number[]; viewProj: number[]; orient: number[] };
 
 type Nearest = { gap: number; s: number; ribbon: number; depth: number };
 
-const MAX_RENDER_DIM = 2400;
-const BLOOM_LEVELS = 5;
+const MAX_RENDER_DIM = 1600;
+const BLOOM_LEVELS = 4;
 const INTRO_SECONDS = 2.6;
 const CAMERA = 7.5;
 const FOV = 0.56;
@@ -669,6 +671,7 @@ const props = withDefaults(defineProps<GhostFibersProps>(), {
   lightMode: false,
   paused: false,
   dpr: undefined,
+  maxFps: 60,
   className: ''
 });
 
@@ -714,7 +717,8 @@ const settings = computed<Settings>(() => ({
   intro: props.intro,
   lightMode: props.lightMode,
   paused: props.paused,
-  dpr: props.dpr
+  dpr: props.dpr,
+  maxFps: props.maxFps
 }));
 
 const setup = (): (() => void) | undefined => {
@@ -857,11 +861,11 @@ const setup = (): (() => void) | undefined => {
     return best;
   };
 
-  const resize = () => {
+  const resize = (nextWidth?: number, nextHeight?: number) => {
     const s = settings.value;
-    const width = Math.max(1, container.clientWidth);
-    const height = Math.max(1, container.clientHeight);
-    const baseDpr = Math.min(s.dpr || window.devicePixelRatio || 1, 2);
+    const width = Math.max(1, Math.round(nextWidth ?? container.clientWidth));
+    const height = Math.max(1, Math.round(nextHeight ?? container.clientHeight));
+    const baseDpr = Math.min(s.dpr || window.devicePixelRatio || 1, 1.25);
     const longest = Math.max(width, height) * baseDpr;
     const ratio = longest > MAX_RENDER_DIM ? (baseDpr * MAX_RENDER_DIM) / longest : baseDpr;
     const pixelWidth = Math.max(1, Math.round(width * ratio));
@@ -1038,6 +1042,10 @@ const setup = (): (() => void) | undefined => {
     raf = 0;
     if (!alive || !visible || document.hidden) return;
     const s = settings.value;
+    if (s.maxFps > 0 && s.maxFps < 60 && last && now - last < 1000 / s.maxFps - 1) {
+      raf = requestAnimationFrame(frame);
+      return;
+    }
     const elapsed = last ? (now - last) / 1000 : 1 / 60;
     const dt = Math.min(0.05, elapsed);
     last = now;
@@ -1133,7 +1141,10 @@ const setup = (): (() => void) | undefined => {
     wake();
   };
 
-  const resizeObserver = new ResizeObserver(resize);
+  const resizeObserver = new ResizeObserver((entries) => {
+    const rect = entries[0]?.contentRect;
+    resize(rect?.width, rect?.height);
+  });
   resizeObserver.observe(container);
   const intersection = new IntersectionObserver(entries => {
     visible = entries.some(entry => entry.isIntersecting);

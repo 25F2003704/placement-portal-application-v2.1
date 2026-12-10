@@ -6,6 +6,7 @@
     :active-nav="activeSection"
     :user-name="company.company_name || 'Company'"
     :user-subtitle="company.hr_name ? `HR · ${company.hr_name}` : 'Recruiter Workspace'"
+    :user-avatar="avatarSrc"
     :searchable="true"
     v-model:search-value="searchQuery"
     :search-groups="searchGroups"
@@ -15,30 +16,37 @@
     @logout="handleLogout"
   >
     <template #topbar-actions>
-      <button
-        type="button"
-        class="btn btn-primary btn-sm px-3 text-nowrap"
-        @click="openCreateDrive($event)"
-      >
-        <Plus :size="14" />
-        <span>Create Drive</span>
-      </button>
       <button type="button" class="btn btn-outline-ink btn-sm text-nowrap" :disabled="isRefreshing" @click="refreshData">
         <RefreshCw :size="14" :class="{ 'spin-icon': isRefreshing }" />
         <span>Refresh</span>
       </button>
     </template>
 
+    <input type="file" ref="avatarInput" class="d-none" accept="image/*" @change="handleAvatarUpload" />
+
     <Transition name="gooey-tab" mode="out-in">
       <!-- OVERVIEW & DRIVES: Cadre Pro Recruiter Workspace -->
       <div v-if="activeSection === 'drives'" key="drives">
         <!-- Cadre Pro Header -->
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3 stagger-item" style="--stagger-i: 0;">
-          <div class="d-flex flex-wrap align-items-center gap-2 min-w-0">
+          <div class="d-flex flex-wrap align-items-center gap-3 min-w-0">
+            <ProfileAvatar
+              :src="avatarSrc"
+              :name="company.company_name || 'Company'"
+              :size="50"
+              :needs-photo="!avatarSrc"
+            />
             <h3 class="bento-greeting-title mb-0 text-truncate">{{ company.company_name || "Recruiter Workspace" }}</h3>
             <span v-if="company.industry" class="badge bg-light text-secondary border portal-badge">
               {{ company.industry }}
             </span>
+            <button
+              type="button"
+              class="btn btn-outline-ink btn-sm"
+              @click="triggerAvatarUpload"
+            >
+              {{ avatarSrc ? "Change Photo" : "Upload Photo *" }}
+            </button>
           </div>
           <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
             <span class="badge portal-badge" style="background: rgba(16, 185, 129, 0.14); color: #047857;">
@@ -76,6 +84,20 @@
           </button>
         </div>
 
+        <!-- Initial Skeleton Placeholder -->
+        <div v-if="isInitialLoading" class="d-flex flex-column gap-4 mb-4">
+          <div class="portal-card p-4 skeleton-card" style="height: 156px;"></div>
+          <div class="row g-4">
+            <div class="col-12 col-lg-8">
+              <div class="portal-card p-4 skeleton-card" style="height: 300px;"></div>
+            </div>
+            <div class="col-12 col-lg-4">
+              <div class="portal-card p-4 skeleton-card" style="height: 300px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <template v-else>
         <!-- Cadre Pro Unified 5-Column Summary Strip + Metadata Footer -->
         <div class="portal-card p-3 p-md-4 mb-4 stagger-item" style="--stagger-i: 1;">
           <div class="cadre-summary-cols mb-3">
@@ -171,9 +193,11 @@
             >
               <div class="portal-card p-3 h-100 d-flex flex-column justify-content-between gap-3">
                 <div class="d-flex align-items-center gap-3">
-                  <div class="cadre-avatar">
-                    {{ (applicant.student_name || "S").charAt(0).toUpperCase() }}
-                  </div>
+                  <ProfileAvatar
+                    :src="applicantAvatarSrc(applicant)"
+                    :name="applicant.student_name || 'Student'"
+                    :size="42"
+                  />
                   <div class="min-w-0 flex-grow-1">
                     <div class="fw-bold text-dark text-truncate">{{ applicant.student_name }}</div>
                     <div class="d-flex align-items-center gap-2 mt-1">
@@ -346,13 +370,20 @@
                   :key="`rail-${applicant.application_id}`"
                   class="candidate-rail-item p-2 p-md-3 d-flex align-items-center justify-content-between gap-2"
                 >
-                  <div class="min-w-0">
-                    <div class="fw-semibold small text-truncate">{{ applicant.student_name }}</div>
-                    <div class="text-muted text-truncate" style="font-size: 0.74rem;">
-                      {{ applicant.drive_title }} · CGPA {{ applicant.cgpa }}
-                    </div>
-                    <div class="mt-1">
-                      <StatusBadge :status="applicant.status" />
+                  <div class="d-flex align-items-center gap-3 min-w-0">
+                    <ProfileAvatar
+                      :src="applicantAvatarSrc(applicant)"
+                      :name="applicant.student_name || 'Student'"
+                      :size="36"
+                    />
+                    <div class="min-w-0">
+                      <div class="fw-semibold small text-truncate">{{ applicant.student_name }}</div>
+                      <div class="text-muted text-truncate" style="font-size: 0.74rem;">
+                        {{ applicant.drive_title }} · CGPA {{ applicant.cgpa }}
+                      </div>
+                      <div class="mt-1">
+                        <StatusBadge :status="applicant.status" />
+                      </div>
                     </div>
                   </div>
                   <button
@@ -366,6 +397,7 @@
             </div>
           </div>
         </div>
+        </template>
       </div>
 
       <!-- APPLICANTS DIRECTORY -->
@@ -468,7 +500,16 @@
                     />
                   </td>
                   <td class="text-muted">{{ index + 1 }}</td>
-                  <td class="fw-semibold">{{ applicant.student_name }}</td>
+                  <td>
+                    <div class="d-flex align-items-center gap-2">
+                      <ProfileAvatar
+                        :src="applicantAvatarSrc(applicant)"
+                        :name="applicant.student_name || 'Student'"
+                        :size="30"
+                      />
+                      <span class="fw-semibold">{{ applicant.student_name }}</span>
+                    </div>
+                  </td>
                   <td>{{ applicant.drive_title }}</td>
                   <td><span class="badge bg-light text-dark border">{{ applicant.branch }}</span></td>
                   <td class="fw-semibold">{{ applicant.cgpa }}</td>
@@ -522,6 +563,13 @@
       @select="selectApplicant"
       @close="showStudentModal = false"
     />
+
+    <AvatarCropModal
+      :visible="showCropModal"
+      :image-src="pendingAvatarSrc"
+      @close="showCropModal = false"
+      @save="saveCroppedAvatar"
+    />
   </DashboardShell>
 </template>
 
@@ -547,6 +595,8 @@ import {
 } from "lucide-vue-next";
 
 import DashboardShell from "../components/ui/DashboardShell.vue";
+import ProfileAvatar from "../components/ui/ProfileAvatar.vue";
+import AvatarCropModal from "../components/ui/AvatarCropModal.vue";
 import StatusBadge from "../components/ui/StatusBadge.vue";
 import EmptyState from "../components/ui/EmptyState.vue";
 import StudentDetailsModal from "../components/modals/companyDashboard/StudentDetailsModal.vue";
@@ -555,6 +605,7 @@ import ApplicantListModal from "../components/modals/companyDashboard/ViewApplic
 
 import { useToast } from "../composables/useToast";
 import { useConfirm } from "../composables/useConfirm";
+import { getCompanyDemoAvatar, getStudentDemoAvatar } from "../utils/demoAvatars";
 import { logout } from "../services/logout";
 import {
   getCompanyDashboard,
@@ -591,9 +642,80 @@ const tabTransition = ref("page-slide-forward");
 const searchQuery = ref("");
 const driveFilter = ref("All");
 const applicantStatusFilter = ref("All");
+const isInitialLoading = ref(true);
 const isRefreshing = ref(false);
 const selectedApplicantIds = ref([]);
 const isBulkUpdating = ref(false);
+const avatarInput = ref(null);
+const localAvatar = ref("");
+const showCropModal = ref(false);
+const pendingAvatarSrc = ref("");
+
+const avatarStorageKey = computed(() => {
+  const uid = company.value?.id || localStorage.getItem("user_id") || "default";
+  return `skillbridge_avatar_company_${uid}`;
+});
+
+const avatarSrc = computed(
+  () =>
+    company.value?.profile_picture ||
+    company.value?.logo_url ||
+    localAvatar.value ||
+    getCompanyDemoAvatar(company.value) ||
+    ""
+);
+
+function applicantAvatarSrc(applicant) {
+  if (!applicant) return "";
+  return (
+    applicant.profile_picture ||
+    applicant.avatar_url ||
+    applicant.student_profile_picture ||
+    (applicant.student_id ? localStorage.getItem(`skillbridge_avatar_student_${applicant.student_id}`) : "") ||
+    getStudentDemoAvatar(applicant) ||
+    ""
+  );
+}
+
+function loadStoredAvatar() {
+  localAvatar.value = localStorage.getItem(avatarStorageKey.value) || "";
+}
+
+function triggerAvatarUpload() {
+  avatarInput.value?.click();
+}
+
+function handleAvatarUpload(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  if (!file.type.startsWith("image/")) {
+    showToast("Please select a valid image file (PNG, JPG, WebP).", "error");
+    event.target.value = "";
+    return;
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    showToast("Please pick an image under 5 MB.", "error");
+    event.target.value = "";
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => {
+    const dataUrl = typeof reader.result === "string" ? reader.result : "";
+    if (!dataUrl) return;
+    pendingAvatarSrc.value = dataUrl;
+    showCropModal.value = true;
+  };
+  reader.readAsDataURL(file);
+  event.target.value = "";
+}
+
+function saveCroppedAvatar(croppedDataUrl) {
+  localAvatar.value = croppedDataUrl;
+  localStorage.setItem(avatarStorageKey.value, croppedDataUrl);
+  showCropModal.value = false;
+  pendingAvatarSrc.value = "";
+  showToast("Company profile photo updated.", "success");
+}
 
 function driveFunnel(drive) {
   const list = applicants.value.filter(
@@ -696,18 +818,23 @@ const driveForm = reactive({
 });
 
 async function loadDashboard() {
-  const [dashboard, driveResponse, applicantResponse] = await Promise.all([
-    getCompanyDashboard(),
-    getCompanyDrives(),
-    getApplicants(),
-  ]);
+  try {
+    const [dashboard, driveResponse, applicantResponse] = await Promise.all([
+      getCompanyDashboard(),
+      getCompanyDrives(),
+      getApplicants(),
+    ]);
 
-  if (dashboard.success) {
-    company.value = dashboard.company;
-    stats.value = dashboard.stats;
+    if (dashboard.success) {
+      company.value = dashboard.company;
+      stats.value = dashboard.stats;
+      loadStoredAvatar();
+    }
+    if (driveResponse.success) drives.value = driveResponse.drives;
+    if (applicantResponse.success) applicants.value = applicantResponse.applicants;
+  } finally {
+    isInitialLoading.value = false;
   }
-  if (driveResponse.success) drives.value = driveResponse.drives;
-  if (applicantResponse.success) applicants.value = applicantResponse.applicants;
 }
 
 async function refreshData() {

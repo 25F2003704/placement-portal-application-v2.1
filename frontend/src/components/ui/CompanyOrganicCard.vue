@@ -10,32 +10,39 @@
       <!-- Top Visual Banner -->
       <div>
         <div class="organic-card-banner-wrap">
-          <div class="organic-card-banner d-flex align-items-center justify-content-between p-3">
-            <div class="company-emblem">
-              {{ (companyItem.company?.company_name || "C").charAt(0).toUpperCase() }}
-            </div>
+          <div class="organic-card-banner d-flex align-items-center justify-content-between gap-2 px-3">
+            <ProfileAvatar
+              :src="companyAvatarSrc"
+              :name="companyItem.company?.company_name || 'C'"
+              :size="38"
+            />
             <span class="drives-tag">
-              {{ companyItem.drives?.length || 0 }} Active {{ (companyItem.drives?.length || 0) === 1 ? "Drive" : "Drives" }}
+              {{ companyItem.drives?.length || 0 }} {{ (companyItem.drives?.length || 0) === 1 ? "Drive" : "Drives" }}
             </span>
           </div>
         </div>
 
         <!-- Card Body -->
-        <div class="p-3 p-md-4 pb-2">
-          <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
-            <p class="card-eyebrow mb-0">
-              Campus Recruiter
-              <span v-if="primaryPackage"> · {{ primaryPackage }} LPA</span>
-            </p>
+        <div class="p-3 pb-2">
+          <div v-if="companyItem.drives?.length" class="d-flex flex-wrap align-items-center gap-1 mb-2">
             <span
-              v-if="companyItem.drives?.length"
               class="eligibility-chip"
               :class="hasEligibleDrive ? 'is-eligible' : 'is-restricted'"
             >
               {{ hasEligibleDrive ? "Eligible" : "Check Criteria" }}
             </span>
+            <span
+              v-if="soonestUrgency"
+              class="urgency-chip"
+              :class="`is-${soonestUrgency.level}`"
+            >
+              {{ soonestUrgency.label }}
+            </span>
           </div>
-          <h6 class="fw-bold mb-1 text-dark">{{ companyItem.company?.company_name }}</h6>
+          <p class="card-eyebrow mb-1 text-truncate">
+            Recruiter<span v-if="primaryPackage"> · {{ primaryPackage }} LPA</span>
+          </p>
+          <h6 class="fw-bold mb-1 text-dark text-truncate">{{ companyItem.company?.company_name }}</h6>
           <p class="small text-muted mb-2 text-truncate">
             <a
               v-if="companyItem.company?.website"
@@ -67,6 +74,9 @@
 <script setup>
 import { computed } from "vue";
 import { ArrowRight } from "lucide-vue-next";
+import ProfileAvatar from "./ProfileAvatar.vue";
+import { getDeadlineUrgency } from "../../utils/dateUtils";
+import { getCompanyDemoAvatar } from "../../utils/demoAvatars";
 
 const props = defineProps({
   companyItem: { type: Object, required: true },
@@ -77,6 +87,24 @@ defineEmits(["open"]);
 const primaryTitle = computed(() => props.companyItem?.drives?.[0]?.title || "");
 const primaryPackage = computed(() => props.companyItem?.drives?.[0]?.package || "");
 const hasEligibleDrive = computed(() => (props.companyItem?.drives || []).some((d) => d.is_eligible !== false));
+const soonestUrgency = computed(() => {
+  const list = (props.companyItem?.drives || [])
+    .map((d) => getDeadlineUrgency(d.application_deadline))
+    .filter(Boolean);
+  if (!list.length) return null;
+  return list.find((u) => u.level === "danger") || list[0];
+});
+const companyAvatarSrc = computed(() => {
+  const c = props.companyItem?.company || {};
+  return (
+    c.profile_picture ||
+    c.logo_url ||
+    c.avatar_url ||
+    (c.id ? localStorage.getItem(`skillbridge_avatar_company_${c.id}`) : "") ||
+    getCompanyDemoAvatar(c) ||
+    ""
+  );
+});
 </script>
 
 <style scoped>
@@ -98,6 +126,26 @@ const hasEligibleDrive = computed(() => (props.companyItem?.drives || []).some((
   color: #b45309;
 }
 
+.urgency-chip {
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 0.18rem 0.5rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.urgency-chip.is-danger {
+  background: rgba(239, 68, 68, 0.14);
+  color: #b91c1c;
+  border: 1px solid rgba(239, 68, 68, 0.25);
+}
+
+.urgency-chip.is-warning {
+  background: rgba(245, 158, 11, 0.15);
+  color: #b45309;
+  border: 1px solid rgba(245, 158, 11, 0.28);
+}
+
 .organic-card-shell {
   cursor: pointer;
   filter: drop-shadow(0 6px 14px rgba(30, 41, 59, 0.09));
@@ -116,12 +164,15 @@ const hasEligibleDrive = computed(() => (props.companyItem?.drives || []).some((
 }
 
 .organic-card {
-  background: #f5f6f8;
+  background: rgba(255, 255, 255, 0.10);
+  backdrop-filter: blur(1.5px) saturate(140%);
+  -webkit-backdrop-filter: blur(1.5px) saturate(140%);
   border-radius: 12px;
   overflow: hidden;
   /* Signature organic angled bottom-right cutout */
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - 22px), calc(100% - 22px) 100%, 0 100%);
-  border: 1px solid #dde1e8;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.95);
 }
 
 .organic-card-banner-wrap {
@@ -130,7 +181,7 @@ const hasEligibleDrive = computed(() => (props.companyItem?.drives || []).some((
 
 .organic-card-banner {
   border-radius: 8px;
-  min-height: 70px;
+  height: 68px;
   background: linear-gradient(135deg, #252b3b 0%, #3b465e 100%);
   position: relative;
   overflow: hidden;
@@ -161,10 +212,12 @@ const hasEligibleDrive = computed(() => (props.companyItem?.drives || []).some((
 .drives-tag {
   background: rgba(239, 131, 84, 0.92);
   color: #FFFFFF;
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-weight: 700;
-  padding: 0.22rem 0.55rem;
+  padding: 0.2rem 0.52rem;
   border-radius: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
   position: relative;
   z-index: 1;
 }

@@ -9,25 +9,25 @@
       class="flex-shrink-0 skillbridge-mark"
       aria-hidden="true"
     >
-      <rect width="40" height="40" rx="10" fill="#252B3B" />
+      <rect width="40" height="40" rx="11" fill="#2B3040" />
       <path
-        d="M 11 20 A 9 9 0 0 1 29 20"
-        stroke="#EF8354"
-        stroke-width="3.2"
+        d="M 8.5 20 A 11.5 11.5 0 0 0 31.5 20"
+        stroke="#516079"
+        stroke-width="3.8"
         stroke-linecap="round"
         fill="none"
       />
       <path
-        d="M 11 20 A 9 9 0 0 0 29 20"
-        stroke="#526079"
-        stroke-width="3.2"
+        d="M 8.5 20 A 11.5 11.5 0 0 1 31.5 20"
+        stroke="#EA8253"
+        stroke-width="3.8"
         stroke-linecap="round"
         fill="none"
       />
       <path
-        d="M 7.5 20 H 32.5"
+        d="M 4.8 20 H 35.2"
         stroke="#FFFFFF"
-        stroke-width="3.2"
+        stroke-width="2.9"
         stroke-linecap="round"
       />
     </svg>
@@ -57,8 +57,7 @@ defineProps({
 
 <style scoped>
 .skillbridge-mark {
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 10px;
+  border-radius: 27.5%;
 }
 
 .brand-name {

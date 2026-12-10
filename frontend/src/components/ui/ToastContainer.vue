@@ -142,4 +142,11 @@ function iconFor(type) {
   opacity: 0;
   transform: translateY(8px) scale(0.97);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .toast-slide-enter-active,
+  .toast-slide-leave-active {
+    transition: none !important;
+  }
+}
 </style>

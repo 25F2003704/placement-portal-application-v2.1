@@ -20,22 +20,23 @@ import FiberTransitionOverlay from "./components/ui/FiberTransitionOverlay.vue";
 import { initBoltFetchTracker } from "./composables/useBoltStatus";
 import { useFiberTransition } from "./composables/useFiberTransition";
 
-initBoltFetchTracker();
+const route = useRoute();
+const router = useRouter();
+initBoltFetchTracker(() => {
+  if (route.path !== "/") router.push("/");
+});
 const { fiberTransitionActive } = useFiberTransition();
 
-const route = useRoute();
 const isStudentDashboard = computed(() => route.path === "/student-dashboard");
 
 const ROUTE_ORDER = {
-  "/login": 0,
+  "/": 0,
   "/student-register": 1,
   "/company-register": 1,
   "/student-dashboard": 2,
   "/company-dashboard": 2,
   "/admin-dashboard": 2,
 };
-
-const router = useRouter();
 const transitionName = ref("page-slide-forward");
 
 router.beforeEach((to, from) => {

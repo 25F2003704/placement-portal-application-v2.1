@@ -4,16 +4,21 @@
     :visible="visible"
     :origin-rect="originRect"
     max-width="1040px"
+    theme="glass-light"
     @close="emit('close')"
   >
-    <div class="modal-header modal-header-ink text-white">
-      <div class="d-flex align-items-center gap-2">
-        <Users :size="18" class="text-coral" />
-        <h5 class="modal-title fw-bold mb-0">
+    <div class="company-modal-header px-4 py-3 d-flex align-items-center justify-content-between">
+      <div class="d-flex align-items-center gap-3 min-w-0">
+        <div class="company-header-icon">
+          <Users :size="18" class="text-coral" />
+        </div>
+        <h5 class="company-modal-title text-truncate mb-0">
           Applicants List {{ selectedDriveId ? `(Drive #${selectedDriveId})` : "(All Drives)" }}
         </h5>
       </div>
-      <button type="button" class="btn-close btn-close-white" aria-label="Close" @click="emit('close')"></button>
+      <button type="button" class="company-close-btn" aria-label="Close" @click="emit('close')">
+        <X :size="18" />
+      </button>
     </div>
     <div class="modal-body p-4">
           <div v-if="filteredApplicants.length === 0" class="text-center text-muted py-4">
@@ -56,7 +61,7 @@
 </template>
 
 <script setup>
-import { Users, Eye } from "lucide-vue-next";
+import { Users, Eye, X } from "lucide-vue-next";
 import StatusBadge from "../../ui/StatusBadge.vue";
 import EmergingDialog from "../../ui/EmergingDialog.vue";
 
@@ -71,8 +76,51 @@ const emit = defineEmits(["viewApplicant", "close"]);
 </script>
 
 <style scoped>
-.modal-header-ink {
-  background: #2D3142;
-  border-bottom: 1px solid rgba(191, 192, 192, 0.2);
+.company-modal-header {
+  background: rgba(255, 255, 255, 0.45);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.07);
+}
+
+.company-header-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(239, 131, 84, 0.12);
+  border: 1px solid rgba(239, 131, 84, 0.22);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.company-modal-title {
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--sunset-ink, #2d3142);
+  letter-spacing: -0.02em;
+}
+
+.company-close-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #64748b;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  outline: none;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.company-close-btn:hover {
+  background: rgba(15, 23, 42, 0.06);
+  color: var(--sunset-ink, #2d3142);
+}
+
+.company-close-btn:focus-visible {
+  box-shadow: 0 0 0 2px rgba(239, 131, 84, 0.45);
 }
 </style>

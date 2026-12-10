@@ -3,13 +3,18 @@
     <div
       v-if="rendered"
       class="emerging-backdrop d-flex align-items-center justify-content-center p-3"
-      :class="{ 'is-backdrop-visible': backdropVisible }"
+      :class="[
+        { 'is-backdrop-visible': backdropVisible },
+        theme === 'glass-light' ? 'backdrop-light' : '',
+      ]"
       :style="{ zIndex }"
       @click.self="closeOnBackdrop ? $emit('close') : null"
     >
       <div
+        ref="dialogBoxRef"
+        tabindex="-1"
         class="emerging-dialog-box shadow-lg"
-        :class="[theme === 'dark' ? 'theme-dark' : 'theme-light', { 'is-scrollable': scrollable }]"
+        :class="[themeClass, { 'is-scrollable': scrollable }]"
         :style="[boxSizeStyle, motionStyle]"
         role="dialog"
         aria-modal="true"
@@ -27,7 +32,7 @@ const props = defineProps({
   visible: { type: Boolean, default: false },
   originRect: { type: Object, default: null },
   maxWidth: { type: String, default: "720px" },
-  theme: { type: String, default: "dark" }, // light | dark
+  theme: { type: String, default: "dark" }, // light | glass-light | dark
   scrollable: { type: Boolean, default: true },
   closeOnBackdrop: { type: Boolean, default: true },
   zIndex: { type: Number, default: 1070 },
@@ -35,10 +40,33 @@ const props = defineProps({
 
 const emit = defineEmits(["close"]);
 
+const dialogBoxRef = ref(null);
 const rendered = ref(false);
 const backdropVisible = ref(false);
 const motionStyle = ref({});
 let closeTimer = null;
+let previousActiveEl = null;
+
+function getFocusableElements() {
+  if (!dialogBoxRef.value) return [];
+  const selector = [
+    "a[href]",
+    "button:not([disabled])",
+    "input:not([disabled]):not([type='hidden'])",
+    "select:not([disabled])",
+    "textarea:not([disabled])",
+    "[tabindex]:not([tabindex='-1'])",
+  ].join(", ");
+  return Array.from(dialogBoxRef.value.querySelectorAll(selector)).filter(
+    (el) => el.offsetParent !== null || el.getClientRects().length > 0
+  );
+}
+
+const themeClass = computed(() => {
+  if (props.theme === "dark") return "theme-dark";
+  if (props.theme === "glass-light") return "theme-glass-light";
+  return "theme-light";
+});
 
 const boxSizeStyle = computed(() => ({
   maxWidth: props.maxWidth,
@@ -66,6 +94,7 @@ watch(
     }
 
     if (isOpen) {
+      previousActiveEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       rendered.value = true;
       backdropVisible.value = false;
       motionStyle.value = {
@@ -81,6 +110,8 @@ watch(
             transform: "translate3d(0, 0, 0) scale(1)",
             opacity: "1",
           };
+          const focusables = getFocusableElements();
+          (dialogBoxRef.value || focusables[0])?.focus({ preventScroll: true });
         });
       });
     } else if (rendered.value) {
@@ -95,6 +126,8 @@ watch(
         rendered.value = false;
         motionStyle.value = {};
         closeTimer = null;
+        previousActiveEl?.focus?.({ preventScroll: true });
+        previousActiveEl = null;
       }, 310);
     }
   },
@@ -102,8 +135,27 @@ watch(
 );
 
 function onKeydown(e) {
-  if (e.key === "Escape" && props.visible) {
+  if (!props.visible || !rendered.value) return;
+  if (e.key === "Escape") {
     emit("close");
+    return;
+  }
+  if (e.key === "Tab" && dialogBoxRef.value) {
+    const focusables = getFocusableElements();
+    if (!focusables.length) {
+      e.preventDefault();
+      dialogBoxRef.value.focus();
+      return;
+    }
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (e.shiftKey && (document.activeElement === first || !dialogBoxRef.value.contains(document.activeElement))) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && (document.activeElement === last || !dialogBoxRef.value.contains(document.activeElement))) {
+      e.preventDefault();
+      first.focus();
+    }
   }
 }
 
@@ -128,15 +180,22 @@ onBeforeUnmount(() => {
 }
 
 .emerging-backdrop.is-backdrop-visible {
-  background: rgba(8, 12, 20, 0.34);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  background: rgba(8, 12, 20, 0.50);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.emerging-backdrop.backdrop-light.is-backdrop-visible {
+  background: rgba(15, 23, 42, 0.16);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 
 .emerging-dialog-box {
   width: 100%;
   border-radius: 16px;
   overflow: hidden;
+  outline: none;
   transition:
     transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
     opacity 0.24s ease;
@@ -176,16 +235,27 @@ onBeforeUnmount(() => {
   box-shadow: 0 28px 70px -12px rgba(0, 0, 0, 0.55);
 }
 
+.theme-glass-light {
+  background: rgba(255, 255, 255, 0.80);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  color: var(--sunset-ink, #2D3142);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.95),
+    0 24px 60px -16px rgba(15, 23, 42, 0.22);
+}
+
 .theme-dark {
   color-scheme: dark;
-  --portal-surface: rgba(18, 24, 38, 0.42);
-  --portal-surface-subtle: rgba(255, 255, 255, 0.065);
-  --portal-border: rgba(255, 255, 255, 0.14);
+  --portal-surface: rgba(18, 24, 38, 0.64);
+  --portal-surface-subtle: rgba(255, 255, 255, 0.09);
+  --portal-border: rgba(255, 255, 255, 0.16);
   --portal-text: #f1f5f9;
   --portal-muted: #cbd5e1;
-  background: rgba(18, 24, 38, 0.44);
-  backdrop-filter: blur(22px) saturate(145%);
-  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  background: rgba(18, 24, 38, 0.68);
+  backdrop-filter: blur(32px) saturate(160%);
+  -webkit-backdrop-filter: blur(32px) saturate(160%);
   color: #f1f5f9;
   border: 1px solid rgba(255, 255, 255, 0.18);
   box-shadow:
@@ -270,5 +340,12 @@ onBeforeUnmount(() => {
 .theme-dark :deep(.portal-table tbody td) {
   color: #e2e8f0;
   border-color: rgba(255, 255, 255, 0.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .emerging-backdrop,
+  .emerging-dialog-box {
+    transition: none !important;
+  }
 }
 </style>

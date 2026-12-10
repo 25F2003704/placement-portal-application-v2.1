@@ -3,15 +3,25 @@
     :visible="show && !!driveData"
     :origin-rect="originRect"
     max-width="760px"
+    theme="glass-light"
     @close="$emit('close')"
   >
     <template v-if="driveData">
-      <div class="modal-header modal-header-ink text-white d-flex align-items-center justify-content-between">
-        <div class="d-flex align-items-center gap-2">
-          <Briefcase :size="18" class="text-coral" />
-          <h5 class="modal-title fw-bold mb-0">Drive Details</h5>
+      <div class="admin-modal-header px-4 py-3 d-flex align-items-center justify-content-between">
+        <div class="d-flex align-items-center gap-3 min-w-0">
+          <div class="admin-header-icon">
+            <Briefcase :size="18" class="text-coral" />
+          </div>
+          <div class="min-w-0">
+            <h5 class="admin-modal-title text-truncate mb-0">Drive Details</h5>
+            <p class="admin-modal-subtitle mb-0 text-truncate">
+              {{ driveData.company?.company_name || "Company" }} · {{ driveData.drive?.title || "Placement Drive" }}
+            </p>
+          </div>
         </div>
-        <button type="button" class="btn-close btn-close-white" aria-label="Close" @click="$emit('close')"></button>
+        <button type="button" class="admin-close-btn" aria-label="Close" @click="$emit('close')">
+          <X :size="18" />
+        </button>
       </div>
 
       <div class="p-4 overflow-y-auto" style="max-height: calc(100vh - 10rem);">
@@ -85,15 +95,15 @@
           </div>
         </div>
 
-      <div class="modal-footer">
-        <button class="btn btn-outline-ink btn-sm px-3" @click="$emit('close')">Close</button>
+      <div class="admin-modal-footer px-4 py-3 d-flex justify-content-end">
+        <button type="button" class="btn btn-outline-ink btn-sm px-3" @click="$emit('close')">Close</button>
       </div>
     </template>
   </EmergingDialog>
 </template>
 
 <script setup>
-import { Briefcase, Building2, Info } from "lucide-vue-next";
+import { Briefcase, Building2, Info, X } from "lucide-vue-next";
 import StatusBadge from "../../ui/StatusBadge.vue";
 import EmergingDialog from "../../ui/EmergingDialog.vue";
 
@@ -107,14 +117,75 @@ defineEmits(["close"]);
 </script>
 
 <style scoped>
-.modal-header-ink {
-  background: #2D3142;
+.admin-modal-header {
+  background: rgba(255, 255, 255, 0.45);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.07);
+}
+
+.admin-header-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(239, 131, 84, 0.12);
+  border: 1px solid rgba(239, 131, 84, 0.22);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.admin-modal-title {
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--sunset-ink, #2d3142);
+  letter-spacing: -0.02em;
+}
+
+.admin-modal-subtitle {
+  font-size: 0.77rem;
+  color: var(--sunset-slate, #4f5d75);
+  margin-top: 1px;
+}
+
+.admin-close-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #64748b;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  outline: none;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.admin-close-btn:hover {
+  background: rgba(15, 23, 42, 0.06);
+  color: var(--sunset-ink, #2d3142);
+}
+
+.admin-close-btn:focus-visible {
+  box-shadow: 0 0 0 2px rgba(239, 131, 84, 0.45);
 }
 
 .detail-section {
-  background: var(--portal-surface-subtle);
-  border: 1px solid var(--portal-border);
-  border-radius: var(--radius-md);
-  padding: 1rem;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 12px;
+  padding: 1.05rem 1.2rem;
+  box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.05);
+}
+
+.admin-modal-footer {
+  background: rgba(255, 255, 255, 0.40);
+  border-top: 1px solid rgba(15, 23, 42, 0.07);
+}
+
+.admin-modal-footer .btn-outline-ink {
+  background: rgba(255, 255, 255, 0.75);
+  border-color: rgba(15, 23, 42, 0.12);
 }
 </style>

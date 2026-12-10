@@ -4,31 +4,45 @@
     :origin-rect="originRect"
     max-width="448px"
     theme="dark"
-    :close-on-backdrop="false"
-    @close="$emit('close')"
+    :close-on-backdrop="true"
+    @close="requestClose"
   >
     <div class="p-4">
       <!-- Header -->
       <div class="d-flex align-items-center justify-content-between mb-4">
         <h5 class="fw-bold text-white mb-0">Edit Profile</h5>
-        <button type="button" class="btn-dialog-close" aria-label="Close" @click="$emit('close')">
+        <button type="button" class="btn-dialog-close" aria-label="Close" @click="requestClose">
           <X :size="18" />
         </button>
       </div>
 
       <!-- Avatar + Student Summary -->
-      <div class="d-flex align-items-center gap-3 mb-4 pb-3 border-bottom border-white border-opacity-10">
-        <div class="dialog-avatar">
-          {{ (editProfile?.name || student?.name || "S").charAt(0).toUpperCase() }}
+      <div class="d-flex align-items-center justify-content-between gap-3 mb-4 pb-3 border-bottom border-white border-opacity-10">
+        <div class="d-flex align-items-center gap-3 min-w-0">
+          <ProfileAvatar
+            :src="avatarSrc"
+            :name="editProfile?.name || student?.name || 'Student'"
+            :size="54"
+            ring-offset="#141a2a"
+            :needs-photo="!avatarSrc"
+          />
+          <div class="min-w-0">
+            <p class="fw-semibold text-white mb-0 text-truncate" style="font-size: 1.05rem;">
+              {{ editProfile?.name || student?.name || "Student" }}
+            </p>
+            <p class="mb-0 small text-truncate" style="color: rgba(255, 255, 255, 0.6);">
+              {{ student?.email || "student@skillbridge" }}
+            </p>
+          </div>
         </div>
-        <div class="min-w-0">
-          <p class="fw-semibold text-white mb-0 text-truncate" style="font-size: 1.05rem;">
-            {{ editProfile?.name || student?.name || "Student" }}
-          </p>
-          <p class="mb-0 small text-truncate" style="color: rgba(255, 255, 255, 0.6);">
-            {{ student?.email || "student@skillbridge" }}
-          </p>
-        </div>
+        <button
+          type="button"
+          class="btn btn-sm btn-outline-light flex-shrink-0"
+          style="font-size: 0.74rem; border-color: rgba(255,255,255,0.22);"
+          @click="$emit('upload-avatar')"
+        >
+          {{ avatarSrc ? "Change Photo" : "Upload Photo *" }}
+        </button>
       </div>
 
       <!-- Original Profile Edit Columns -->
@@ -96,7 +110,7 @@
         </div>
 
         <div class="d-flex justify-content-end gap-2 mt-4 pt-2">
-          <button type="button" class="btn btn-dialog-cancel btn-sm px-3 py-2" @click="$emit('close')">
+          <button type="button" class="btn btn-dialog-cancel btn-sm px-3 py-2" @click="requestClose">
             Cancel
           </button>
           <button type="submit" class="btn btn-dialog-save btn-sm px-3 py-2">
@@ -109,18 +123,50 @@
 </template>
 
 <script setup>
+import { ref, watch } from "vue";
 import { X } from "lucide-vue-next";
 import EmergingDialog from "../../ui/EmergingDialog.vue";
 import GlassSelect from "../../ui/GlassSelect.vue";
+import ProfileAvatar from "../../ui/ProfileAvatar.vue";
+import { useConfirm } from "../../../composables/useConfirm";
 
-defineProps({
+const props = defineProps({
   visible: { type: Boolean, default: false },
   editProfile: { type: Object, required: true },
   student: { type: Object, default: () => ({}) },
+  avatarSrc: { type: String, default: "" },
   originRect: { type: Object, default: null },
 });
 
-const emit = defineEmits(["save", "close"]);
+const emit = defineEmits(["save", "close", "upload-avatar"]);
+const { confirmAction } = useConfirm();
+const initialSnapshot = ref("");
+
+watch(
+  () => props.visible,
+  (isOpen) => {
+    if (isOpen) {
+      initialSnapshot.value = JSON.stringify(props.editProfile || {});
+    }
+  },
+  { immediate: true }
+);
+
+async function requestClose() {
+  const isDirty = JSON.stringify(props.editProfile || {}) !== initialSnapshot.value;
+  if (!isDirty) {
+    emit("close");
+    return;
+  }
+  const confirmed = await confirmAction({
+    title: "Discard unsaved changes?",
+    message: "You have unsaved profile edits. Closing now will discard them.",
+    confirmText: "Discard",
+    cancelText: "Keep Editing",
+    variant: "danger",
+  });
+  if (confirmed) emit("close");
+}
 
 function onSave() {
   emit("save");

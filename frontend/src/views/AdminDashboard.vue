@@ -45,6 +45,27 @@
           </div>
         </div>
 
+        <!-- Initial Skeleton Placeholder -->
+        <div v-if="isInitialLoading" class="d-flex flex-column gap-4 mb-4">
+          <div class="row g-4">
+            <div class="col-12 col-lg-7">
+              <div class="portal-card p-4 skeleton-card" style="height: 250px;"></div>
+            </div>
+            <div class="col-12 col-lg-5">
+              <div class="portal-card p-4 skeleton-card" style="height: 250px;"></div>
+            </div>
+          </div>
+          <div class="row g-4">
+            <div class="col-12 col-md-6">
+              <div class="portal-card p-4 skeleton-card" style="height: 112px;"></div>
+            </div>
+            <div class="col-12 col-md-6">
+              <div class="portal-card p-4 skeleton-card" style="height: 112px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <template v-else>
         <!-- Bento Row 1: Portal Hub (Left) + Needs Attention Queue (Right) -->
         <div class="row g-4 mb-4 align-items-stretch">
           <div class="col-12 col-lg-7 stagger-item" style="--stagger-i: 1;">
@@ -136,9 +157,23 @@
                     <div class="d-flex align-items-center gap-2 min-w-0">
                       <span class="badge bg-light text-secondary border flex-shrink-0" style="font-size: 0.68rem;">Company</span>
                       <strong class="small text-truncate">{{ company.company_name }}</strong>
+                      <span v-if="company.industry" class="text-muted text-truncate" style="font-size: 0.72rem;">
+                        · {{ company.industry }}
+                      </span>
                     </div>
-                    <div v-if="company.email" class="text-muted text-truncate" style="font-size: 0.72rem;">
-                      {{ company.email }}
+                    <div class="d-flex flex-wrap align-items-center gap-2 text-muted" style="font-size: 0.72rem;">
+                      <span v-if="company.hr_name">HR: {{ company.hr_name }}</span>
+                      <a
+                        v-if="company.website"
+                        :href="/^https?:\/\//i.test(company.website) ? company.website : `https://${company.website}`"
+                        target="_blank"
+                        rel="noopener"
+                        class="text-coral text-decoration-none fw-medium text-truncate"
+                        style="max-width: 190px;"
+                      >
+                        {{ company.website }}
+                      </a>
+                      <span v-else-if="company.email" class="text-truncate">{{ company.email }}</span>
                     </div>
                   </div>
                   <div class="d-flex gap-1 flex-shrink-0">
@@ -342,10 +377,17 @@
                   :key="`recent-${app.id}`"
                   class="approval-item d-flex flex-wrap align-items-center justify-content-between gap-2"
                 >
-                  <div class="min-w-0 flex-grow-1">
-                    <div class="fw-semibold small text-truncate text-dark">{{ app.student?.name }}</div>
-                    <div class="text-muted text-truncate" style="font-size: 0.72rem;">
-                      {{ app.drive?.title }} · {{ app.company?.company_name }}
+                  <div class="d-flex align-items-center gap-2 min-w-0 flex-grow-1">
+                    <ProfileAvatar
+                      :src="studentAvatarSrc(app.student)"
+                      :name="app.student?.name || 'Student'"
+                      :size="32"
+                    />
+                    <div class="min-w-0">
+                      <div class="fw-semibold small text-truncate text-dark">{{ app.student?.name }}</div>
+                      <div class="text-muted text-truncate" style="font-size: 0.72rem;">
+                        {{ app.drive?.title }} · {{ app.company?.company_name }}
+                      </div>
                     </div>
                   </div>
                   <div class="d-flex align-items-center gap-2 flex-shrink-0 ms-auto">
@@ -359,6 +401,7 @@
             </div>
           </div>
         </div>
+        </template>
       </div>
 
       <!-- COMPANIES TABLE -->
@@ -405,7 +448,16 @@
             <tbody>
               <tr v-for="(company, index) in filteredCompanies" :key="company.id">
                 <td class="text-muted">{{ index + 1 }}</td>
-                <td class="fw-semibold">{{ company.company_name }}</td>
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    <ProfileAvatar
+                      :src="companyAvatarSrc(company)"
+                      :name="company.company_name || 'Company'"
+                      :size="30"
+                    />
+                    <span class="fw-semibold">{{ company.company_name }}</span>
+                  </div>
+                </td>
                 <td class="text-muted">{{ company.email }}</td>
                 <td>{{ company.hr_name }}</td>
                 <td>
@@ -475,7 +527,16 @@
             <tbody>
               <tr v-for="(student, index) in filteredStudents" :key="student.id">
                 <td class="text-muted">{{ index + 1 }}</td>
-                <td class="fw-semibold">{{ student.name }}</td>
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    <ProfileAvatar
+                      :src="studentAvatarSrc(student)"
+                      :name="student.name || 'Student'"
+                      :size="30"
+                    />
+                    <span class="fw-semibold">{{ student.name }}</span>
+                  </div>
+                </td>
                 <td class="text-muted">{{ student.email }}</td>
                 <td>{{ student.phone }}</td>
                 <td><span class="badge bg-light text-dark border">{{ student.branch }}</span></td>
@@ -669,6 +730,7 @@ import {
 } from "lucide-vue-next";
 
 import DashboardShell from "../components/ui/DashboardShell.vue";
+import ProfileAvatar from "../components/ui/ProfileAvatar.vue";
 import StatCard from "../components/ui/StatCard.vue";
 import StatusBadge from "../components/ui/StatusBadge.vue";
 import EmptyState from "../components/ui/EmptyState.vue";
@@ -677,6 +739,7 @@ import ApplicationDetailsModal from "../components/modals/adminDashboard/Applica
 
 import { useToast } from "../composables/useToast";
 import { useConfirm } from "../composables/useConfirm";
+import { getCompanyDemoAvatar, getStudentDemoAvatar } from "../utils/demoAvatars";
 import { logout } from "../services/logout";
 import {
   getAdminDashboard,
@@ -710,7 +773,31 @@ const TAB_ORDER = { overview: 0, companies: 1, students: 2, drives: 3, applicati
 
 const companyFilter = ref("All");
 const driveFilter = ref("All");
+const isInitialLoading = ref(true);
 const isRefreshing = ref(false);
+
+function companyAvatarSrc(company) {
+  if (!company) return "";
+  return (
+    company.profile_picture ||
+    company.logo_url ||
+    company.avatar_url ||
+    (company.id ? localStorage.getItem(`skillbridge_avatar_company_${company.id}`) : "") ||
+    getCompanyDemoAvatar(company) ||
+    ""
+  );
+}
+
+function studentAvatarSrc(student) {
+  if (!student) return "";
+  return (
+    student.profile_picture ||
+    student.avatar_url ||
+    (student.id ? localStorage.getItem(`skillbridge_avatar_student_${student.id}`) : "") ||
+    getStudentDemoAvatar(student) ||
+    ""
+  );
+}
 
 const selectedDrive = ref(null);
 const showDriveModal = ref(false);
@@ -790,22 +877,26 @@ function switchTab(nextTab) {
 }
 
 async function loadDashboard() {
-  const [dashboard, companyResponse, studentResponse, driveResponse, applicationResponse] = await Promise.all([
-    getAdminDashboard(),
-    getCompanies(),
-    getStudents(),
-    getDrives(),
-    getApplications(),
-  ]);
+  try {
+    const [dashboard, companyResponse, studentResponse, driveResponse, applicationResponse] = await Promise.all([
+      getAdminDashboard(),
+      getCompanies(),
+      getStudents(),
+      getDrives(),
+      getApplications(),
+    ]);
 
-  if (dashboard?.success) {
-    admin.value = dashboard.admin;
-    stats.value = dashboard.stats;
+    if (dashboard?.success) {
+      admin.value = dashboard.admin;
+      stats.value = dashboard.stats;
+    }
+    if (companyResponse?.success) companies.value = companyResponse.companies;
+    if (studentResponse?.success) students.value = studentResponse.students;
+    if (driveResponse?.success) drives.value = driveResponse.drives;
+    if (applicationResponse?.success) applications.value = applicationResponse.applications;
+  } finally {
+    isInitialLoading.value = false;
   }
-  if (companyResponse?.success) companies.value = companyResponse.companies;
-  if (studentResponse?.success) students.value = studentResponse.students;
-  if (driveResponse?.success) drives.value = driveResponse.drives;
-  if (applicationResponse?.success) applications.value = applicationResponse.applications;
 }
 
 async function refreshData() {

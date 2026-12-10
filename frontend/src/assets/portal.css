@@ -59,16 +59,95 @@ h1, h2, h3, h4, h5, h6, .navbar-brand, .section-title, .stat-value {
   letter-spacing: -0.025em;
 }
 
-/* Cards */
+/* Cards — Clear Liquid Glass (10% opacity) */
 .portal-card {
-  background-color: var(--portal-surface);
-  border: 1px solid var(--portal-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--portal-shadow);
+  position: relative;
+  background: rgba(255, 255, 255, 0.10);
+  backdrop-filter: blur(1.5px) saturate(140%) contrast(1.04);
+  -webkit-backdrop-filter: blur(1.5px) saturate(140%) contrast(1.04);
+  border: 1px solid rgba(255, 255, 255, 0.58);
+  border-radius: 16px;
+  box-shadow:
+    0 10px 26px -8px rgba(15, 23, 42, 0.14),
+    inset 0 1px 1px rgba(255, 255, 255, 0.95),
+    inset 0 -1px 2px rgba(15, 23, 42, 0.06);
+}
+
+.portal-card::before,
+.stat-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1.25px;
+  border-radius: inherit;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.95) 0%,
+    rgba(255, 255, 255, 0.14) 36%,
+    rgba(255, 255, 255, 0.10) 66%,
+    rgba(255, 255, 255, 0.72) 100%
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.portal-table {
+  --bs-table-bg: transparent;
+  --bs-table-hover-bg: rgba(255, 255, 255, 0.28);
+}
+
+.skeleton-card {
+  position: relative;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.skeleton-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.48), transparent);
+  transform: translateX(-100%);
+  animation: skeletonShimmer 1.3s ease-in-out infinite;
+}
+
+/* Sleek inline field validation */
+.form-control.is-invalid {
+  background-image: none !important;
+  padding-right: 0.75rem;
+  border-color: rgba(239, 68, 68, 0.55) !important;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.12) !important;
+}
+
+.invalid-feedback {
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: #dc2626;
+  margin-top: 0.3rem;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.invalid-feedback::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+@keyframes skeletonShimmer {
+  100% {
+    transform: translateX(100%);
+  }
 }
 
 .portal-hover-card {
-  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+  transition: transform 0.16s ease, border-color 0.16s ease;
 }
 
 .portal-hover-card:hover {
@@ -123,21 +202,29 @@ h1, h2, h3, h4, h5, h6, .navbar-brand, .section-title, .stat-value {
   overflow: hidden;
 }
 
-/* Stat Cards */
+/* Stat Cards — Clear Liquid Glass (10% opacity) */
 .stat-card {
-  background: var(--portal-surface);
-  border: 1px solid var(--portal-border);
-  border-radius: var(--radius-md);
+  position: relative;
+  background: rgba(255, 255, 255, 0.10);
+  backdrop-filter: blur(1.5px) saturate(140%) contrast(1.04);
+  -webkit-backdrop-filter: blur(1.5px) saturate(140%) contrast(1.04);
+  border: 1px solid rgba(255, 255, 255, 0.58);
+  border-radius: 14px;
   padding: 0.95rem 1rem;
-  box-shadow: var(--portal-shadow-sm);
+  box-shadow:
+    0 10px 24px -8px rgba(15, 23, 42, 0.14),
+    inset 0 1px 1px rgba(255, 255, 255, 0.95),
+    inset 0 -1px 2px rgba(15, 23, 42, 0.06);
   height: 100%;
   overflow: hidden;
-  transition: border-color 0.18s ease, box-shadow 0.22s ease, transform 0.22s ease;
+  transition: border-color 0.18s ease, transform 0.22s ease;
 }
 
 .stat-card:hover {
-  border-color: var(--portal-border-strong);
-  box-shadow: var(--portal-shadow);
+  border-color: rgba(255, 255, 255, 0.85);
+  box-shadow:
+    0 14px 32px -8px rgba(15, 23, 42, 0.16),
+    inset 0 1px 1px rgba(255, 255, 255, 0.96);
 }
 
 .stat-label {
@@ -246,7 +333,7 @@ h1, h2, h3, h4, h5, h6, .navbar-brand, .section-title, .stat-value {
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
 }
 
 .btn-sm {
@@ -321,7 +408,7 @@ h1, h2, h3, h4, h5, h6, .navbar-brand, .section-title, .stat-value {
   padding: 0.32rem 0.75rem;
   border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .portal-pill-btn:hover {
@@ -431,7 +518,7 @@ h1, h2, h3, h4, h5, h6, .navbar-brand, .section-title, .stat-value {
 
 /* Table Row Micro-Interaction */
 .portal-table tbody tr {
-  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+  transition: background-color 0.15s ease;
 }
 
 .portal-table tbody tr:hover {
@@ -469,16 +556,24 @@ h1, h2, h3, h4, h5, h6, .navbar-brand, .section-title, .stat-value {
 }
 
 .dashboard-shell .portal-card,
-.dashboard-shell .stat-card {
-  background: var(--liquid-surface);
-  border: 1px solid var(--liquid-border);
-  box-shadow: 0 2px 10px -4px rgba(15, 23, 42, 0.06);
+.dashboard-shell .stat-card:not(.kpi-coral-hero) {
+  position: relative;
+  background: rgba(255, 255, 255, 0.10);
+  backdrop-filter: blur(1.5px) saturate(140%) contrast(1.04);
+  -webkit-backdrop-filter: blur(1.5px) saturate(140%) contrast(1.04);
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  box-shadow:
+    0 12px 28px -10px rgba(15, 23, 42, 0.14),
+    inset 0 1px 1px rgba(255, 255, 255, 0.95),
+    inset 0 -1px 2px rgba(15, 23, 42, 0.06);
   color: var(--liquid-text);
 }
 
-.dashboard-shell .stat-card:hover {
-  border-color: var(--liquid-border-strong);
-  box-shadow: 0 8px 20px -10px rgba(15, 23, 42, 0.1);
+.dashboard-shell .stat-card:not(.kpi-coral-hero):hover {
+  border-color: rgba(255, 255, 255, 0.88);
+  box-shadow:
+    0 14px 32px -10px rgba(15, 23, 42, 0.18),
+    inset 0 1px 1px rgba(255, 255, 255, 0.98);
 }
 
 .dashboard-shell .section-title,
@@ -645,8 +740,8 @@ h1, h2, h3, h4, h5, h6, .navbar-brand, .section-title, .stat-value {
 }
 
 .bento-subtile {
-  background: #ebedf2;
-  border: 1px solid #dde1e8;
+  background: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.45);
   border-radius: 10px;
   padding: 0.72rem 0.8rem;
   transition: transform 0.34s cubic-bezier(0.34, 1.56, 0.64, 1),
@@ -656,8 +751,8 @@ h1, h2, h3, h4, h5, h6, .navbar-brand, .section-title, .stat-value {
 
 .bento-subtile:hover {
   transform: translateY(-2px) scale(1.015);
-  background: #f5f6f8;
-  border-color: #c8cfd9;
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.72);
 }
 
 .bento-subtile-val {
@@ -996,4 +1091,44 @@ h1, h2, h3, h4, h5, h6, .navbar-brand, .section-title, .stat-value {
 .cadre-count-tab.active .cadre-count-badge {
   background: #ef8354;
   color: #ffffff;
+}
+
+/* #33: Clean Print / Save-as-PDF Stylesheet */
+@media print {
+  .portal-sidebar,
+  .dashboard-frosted-bg,
+  .floating-topbar-wrap,
+  .sidebar-backdrop,
+  .toast-stack,
+  .corner-bolt-wrap,
+  .btn,
+  .btn-pill-circle,
+  .cadre-underline-tabs {
+    display: none !important;
+  }
+
+  .dashboard-shell {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+
+  .workspace-main {
+    background: #ffffff !important;
+    background-image: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .portal-card,
+  .stat-card {
+    background: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    break-inside: avoid;
+  }
 }

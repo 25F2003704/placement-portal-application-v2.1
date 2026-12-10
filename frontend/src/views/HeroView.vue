@@ -15,13 +15,14 @@
         :vignette="0.68"
         :glow="0.72"
         :brightness="0.68"
+        :dpr="1.25"
       />
     </div>
 
     <header class="hero-navbar sticky-top px-3 px-md-4 py-2">
       <div class="container-xl px-0 d-flex align-items-center justify-content-between gap-3">
         <router-link to="/" class="text-decoration-none d-inline-flex align-items-center">
-          <PlacePathLogo :size="40" :show-tagline="true" :show-version="true" />
+          <SkillBridgeLogo :size="40" :show-tagline="true" :show-version="true" />
         </router-link>
 
         <nav class="d-none d-md-flex align-items-center gap-4">
@@ -64,13 +65,13 @@
             <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
               <OrganicButton
                 label="Student Register"
-                size="md"
+                size="lg"
                 :variant-color="authMode === 'student' ? 'primary' : 'secondary'"
                 @click="setAuthMode('student')"
               />
               <OrganicButton
                 label="Company Register"
-                size="md"
+                size="lg"
                 :variant-color="authMode === 'company' ? 'primary' : 'slate'"
                 @click="setAuthMode('company')"
               />
@@ -96,12 +97,10 @@
                 <!-- LOGIN MODE -->
                 <div v-if="authMode === 'login'" key="login">
                   <p class="auth-eyebrow mb-2">Portal Access</p>
-                  <h4 class="fw-bold mb-1">Sign in</h4>
+                  <h2 class="h4 fw-bold mb-1">Sign in</h2>
                   <p class="text-muted small mb-4">Enter your credentials to open your dashboard.</p>
 
-                  <div v-if="message" class="alert py-2 small" :class="success ? 'alert-success' : 'alert-danger'">
-                    {{ message }}
-                  </div>
+                  <FormBanner :message="message" :success="success" :dark-surface="true" />
 
                   <form @submit.prevent="handleLogin">
                     <div class="mb-3">
@@ -110,10 +109,12 @@
                         type="email"
                         id="hero-email"
                         class="form-control"
+                        :class="{ 'is-invalid': loginEmailError }"
                         v-model="email"
                         placeholder="you@example.com"
                         required
                       />
+                      <div v-if="loginEmailError" class="invalid-feedback d-block">{{ loginEmailError }}</div>
                     </div>
 
                     <div class="mb-3">
@@ -166,12 +167,10 @@
                 <!-- STUDENT REGISTER MODE -->
                 <div v-else-if="authMode === 'student'" key="student">
                   <p class="auth-eyebrow mb-2">Student Onboarding</p>
-                  <h4 class="fw-bold mb-1">Student Registration</h4>
+                  <h2 class="h4 fw-bold mb-1">Student Registration</h2>
                   <p class="text-muted small mb-3">Complete your academic profile to get started.</p>
 
-                  <div v-if="message" class="alert py-2 small" :class="success ? 'alert-success' : 'alert-danger'">
-                    {{ message }}
-                  </div>
+                  <FormBanner :message="message" :success="success" :dark-surface="true" />
 
                   <form @submit.prevent="handleStudentRegister">
                     <div class="row g-2 g-md-3">
@@ -181,7 +180,16 @@
                       </div>
                       <div class="col-12 col-sm-6">
                         <label for="s-email" class="form-label small fw-semibold text-secondary">Email</label>
-                        <input type="email" class="form-control" id="s-email" v-model="student.email" placeholder="student@college.edu" required />
+                        <input
+                          type="email"
+                          class="form-control"
+                          :class="{ 'is-invalid': studentErrors.email }"
+                          id="s-email"
+                          v-model="student.email"
+                          placeholder="student@college.edu"
+                          required
+                        />
+                        <div v-if="studentErrors.email" class="invalid-feedback d-block">{{ studentErrors.email }}</div>
                       </div>
                       <div class="col-12 col-sm-6">
                         <label for="s-password" class="form-label small fw-semibold text-secondary">Password</label>
@@ -204,18 +212,51 @@
                             <Eye v-else :size="16" />
                           </button>
                         </div>
+                        <PasswordStrengthMeter :password="student.password" :dark-surface="true" />
                       </div>
                       <div class="col-12 col-sm-6">
                         <label for="s-phone" class="form-label small fw-semibold text-secondary">Phone</label>
-                        <input type="tel" class="form-control" id="s-phone" v-model="student.phone" placeholder="Phone number" required />
+                        <input
+                          type="tel"
+                          class="form-control"
+                          :class="{ 'is-invalid': studentErrors.phone }"
+                          id="s-phone"
+                          v-model="student.phone"
+                          placeholder="Phone number"
+                          required
+                        />
+                        <div v-if="studentErrors.phone" class="invalid-feedback d-block">{{ studentErrors.phone }}</div>
                       </div>
                       <div class="col-4">
                         <label for="s-age" class="form-label small fw-semibold text-secondary">Age</label>
-                        <input type="number" class="form-control" id="s-age" v-model="student.age" placeholder="Age" required />
+                        <input
+                          type="number"
+                          min="15"
+                          max="60"
+                          class="form-control"
+                          :class="{ 'is-invalid': studentErrors.age }"
+                          id="s-age"
+                          v-model="student.age"
+                          placeholder="Age"
+                          required
+                        />
+                        <div v-if="studentErrors.age" class="invalid-feedback d-block">{{ studentErrors.age }}</div>
                       </div>
                       <div class="col-4">
                         <label for="s-cgpa" class="form-label small fw-semibold text-secondary">CGPA</label>
-                        <input type="number" step="0.01" class="form-control" id="s-cgpa" v-model="student.cgpa" placeholder="8.50" required />
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          max="10"
+                          class="form-control"
+                          :class="{ 'is-invalid': studentErrors.cgpa }"
+                          id="s-cgpa"
+                          v-model="student.cgpa"
+                          placeholder="8.50"
+                          required
+                        />
+                        <div v-if="studentErrors.cgpa" class="invalid-feedback d-block">{{ studentErrors.cgpa }}</div>
                       </div>
                       <div class="col-4">
                         <label for="s-branch" class="form-label small fw-semibold text-secondary">Branch</label>
@@ -248,12 +289,10 @@
                 <!-- COMPANY REGISTER MODE -->
                 <div v-else key="company">
                   <p class="auth-eyebrow mb-2">Recruiter Partner</p>
-                  <h4 class="fw-bold mb-1">Register Your Company</h4>
+                  <h2 class="h4 fw-bold mb-1">Register Your Company</h2>
                   <p class="text-muted small mb-3">Accounts are activated after administrator approval.</p>
 
-                  <div v-if="message" class="alert py-2 small" :class="success ? 'alert-success' : 'alert-danger'">
-                    {{ message }}
-                  </div>
+                  <FormBanner :message="message" :success="success" :dark-surface="true" />
 
                   <form @submit.prevent="handleCompanyRegister">
                     <div class="row g-2 g-md-3">
@@ -263,7 +302,16 @@
                       </div>
                       <div class="col-12 col-sm-6">
                         <label for="c-email" class="form-label small fw-semibold text-secondary">Email</label>
-                        <input type="email" class="form-control" id="c-email" v-model="company.email" placeholder="hr@company.com" required />
+                        <input
+                          type="email"
+                          class="form-control"
+                          :class="{ 'is-invalid': companyErrors.email }"
+                          id="c-email"
+                          v-model="company.email"
+                          placeholder="hr@company.com"
+                          required
+                        />
+                        <div v-if="companyErrors.email" class="invalid-feedback d-block">{{ companyErrors.email }}</div>
                       </div>
                       <div class="col-12">
                         <label for="c-password" class="form-label small fw-semibold text-secondary">Password</label>
@@ -286,6 +334,7 @@
                             <Eye v-else :size="16" />
                           </button>
                         </div>
+                        <PasswordStrengthMeter :password="company.password" :dark-surface="true" />
                       </div>
                       <div class="col-12 col-sm-6">
                         <label for="c-industry" class="form-label small fw-semibold text-secondary">Industry</label>
@@ -297,7 +346,16 @@
                       </div>
                       <div class="col-12">
                         <label for="c-website" class="form-label small fw-semibold text-secondary">Website</label>
-                        <input type="text" class="form-control" id="c-website" v-model="company.website" placeholder="https://company.com" />
+                        <input
+                          type="text"
+                          class="form-control"
+                          :class="{ 'is-invalid': companyErrors.website }"
+                          id="c-website"
+                          v-model="company.website"
+                          placeholder="https://company.com"
+                          @blur="company.website = normalizeWebsiteUrl(company.website)"
+                        />
+                        <div v-if="companyErrors.website" class="invalid-feedback d-block">{{ companyErrors.website }}</div>
                       </div>
                     </div>
 
@@ -355,7 +413,7 @@
           >
             <div class="editorial-step pt-3 h-100">
               <div class="step-index mb-2">{{ item.step }}</div>
-              <h6 class="fw-bold text-white mb-2">{{ item.title }}</h6>
+              <h3 class="h6 fw-bold text-white mb-2">{{ item.title }}</h3>
               <p class="small mb-0" style="color: rgba(255, 255, 255, 0.68);">{{ item.desc }}</p>
             </div>
           </div>
@@ -381,14 +439,17 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, onBeforeUnmount } from "vue";
+import { ref, reactive, computed, onMounted, onBeforeUnmount } from "vue";
 import { useRouter } from "vue-router";
 import { Eye, EyeOff, LogIn, UserPlus, Building2, ChevronDown } from "lucide-vue-next";
 import GhostFibers from "../components/ui/GhostFibers.vue";
-import PlacePathLogo from "../components/ui/PlacePathLogo.vue";
+import SkillBridgeLogo from "../components/ui/SkillBridgeLogo.vue";
 import OrganicButton from "../components/ui/OrganicButton.vue";
+import PasswordStrengthMeter from "../components/ui/PasswordStrengthMeter.vue";
+import FormBanner from "../components/ui/FormBanner.vue";
 import { login as loginUser, registerStudent, registerCompany } from "../services/api";
 import { useFiberTransition } from "../composables/useFiberTransition";
+import { validateEmail, validateCgpa, validateAge, validatePhone, validateUrl, normalizeWebsiteUrl } from "../utils/validation";
 
 const router = useRouter();
 const { triggerFiberTransition } = useFiberTransition();
@@ -459,7 +520,24 @@ const workflowSteps = [
   },
 ];
 
+const loginEmailError = computed(() => validateEmail(email.value));
+const studentErrors = computed(() => ({
+  email: validateEmail(student.email),
+  phone: validatePhone(student.phone),
+  age: validateAge(student.age),
+  cgpa: validateCgpa(student.cgpa),
+}));
+const companyErrors = computed(() => ({
+  email: validateEmail(company.email),
+  website: validateUrl(company.website),
+}));
+
 async function handleLogin() {
+  if (loginEmailError.value) {
+    success.value = false;
+    message.value = loginEmailError.value;
+    return;
+  }
   isSubmitting.value = true;
   try {
     const response = await loginUser({
@@ -497,6 +575,12 @@ async function handleLogin() {
 }
 
 async function handleStudentRegister() {
+  const firstErr = Object.values(studentErrors.value).find(Boolean);
+  if (firstErr) {
+    success.value = false;
+    message.value = firstErr;
+    return;
+  }
   isSubmitting.value = true;
   try {
     const response = await registerStudent({ ...student });
@@ -524,6 +608,13 @@ async function handleStudentRegister() {
 }
 
 async function handleCompanyRegister() {
+  company.website = normalizeWebsiteUrl(company.website);
+  const firstErr = Object.values(companyErrors.value).find(Boolean);
+  if (firstErr) {
+    success.value = false;
+    message.value = firstErr;
+    return;
+  }
   isSubmitting.value = true;
   try {
     const response = await registerCompany({ ...company });
@@ -637,21 +728,27 @@ onBeforeUnmount(() => {
   pointer-events: auto;
 }
 
+.hero-stage .hero-kicker {
+  font-size: 0.86rem;
+  letter-spacing: 0.12em;
+}
+
 .hero-headline {
-  font-size: clamp(2.2rem, 4.2vw, 3.4rem);
-  line-height: 1.08;
+  font-size: clamp(2.5rem, 4.8vw, 3.9rem);
+  line-height: 1.07;
   letter-spacing: -0.03em;
 }
 
 .hero-subcopy {
-  font-size: 1rem;
-  color: rgba(255, 255, 255, 0.76);
-  max-width: 520px;
+  font-size: 1.12rem;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.78);
+  max-width: 560px;
 }
 
 .scroll-cue {
-  color: rgba(255, 255, 255, 0.72);
-  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.76);
+  font-size: 0.92rem;
   font-weight: 600;
   transition: color 0.15s ease;
 }
@@ -812,6 +909,16 @@ onBeforeUnmount(() => {
 
 .floating-login-card :deep(.border-top) {
   border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+.floating-login-card :deep(.invalid-feedback) {
+  color: #fca5a5;
+  text-shadow: 0 1px 4px rgba(6, 8, 14, 0.7);
+}
+
+.floating-login-card :deep(.form-control.is-invalid) {
+  border-color: rgba(248, 113, 113, 0.68) !important;
+  box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.2) !important;
 }
 
 .auth-eyebrow {
