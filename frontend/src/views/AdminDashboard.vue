@@ -15,9 +15,13 @@
     @logout="handleLogout"
   >
     <template #topbar-actions>
-      <button type="button" class="btn btn-outline-ink btn-sm px-3" :disabled="isRefreshing" @click="refreshData">
-        <RefreshCw :size="14" :class="{ 'spin-icon': isRefreshing }" />
-        <span>{{ isRefreshing ? "Refreshing..." : "Refresh" }}</span>
+      <button type="button" class="btn btn-primary btn-sm text-nowrap" :disabled="exportingSummary" @click="handleExportSummary">
+        <FileSpreadsheet :size="14" />
+        <span>{{ exportingSummary ? "Exporting..." : "Export Summary CSV" }}</span>
+      </button>
+      <button v-if="summaryDownloadFile" type="button" class="btn btn-success btn-sm fw-semibold text-nowrap" @click="handleDownloadSummary">
+        <Download :size="14" />
+        <span>Download CSV</span>
       </button>
     </template>
 
@@ -647,7 +651,7 @@
       </div>
 
       <!-- APPLICANTS TABLE -->
-      <div v-else key="applications" class="portal-card p-3 p-md-4">
+      <div v-else-if="activeTab === 'applications'" key="applications" class="portal-card p-3 p-md-4">
         <div class="d-flex justify-content-between align-items-center mb-3">
           <h6 class="section-title mb-0">Applications</h6>
           <span class="badge bg-light text-secondary border portal-badge">{{ filteredApplicants.length }} Shown</span>
@@ -694,6 +698,49 @@
           </table>
         </div>
       </div>
+
+      <!-- ACTIVITY LOG TAB (#60) -->
+      <div v-else key="audit" class="portal-card p-3 p-md-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div>
+            <h6 class="section-title mb-0">Activity Log</h6>
+            <span class="text-muted" style="font-size: 0.74rem;">Audit trail of approvals, rejections, and account blocks</span>
+          </div>
+          <span class="badge bg-light text-secondary border portal-badge">{{ filteredAuditLogs.length }} Events</span>
+        </div>
+
+        <EmptyState
+          v-if="filteredAuditLogs.length === 0"
+          title="No activity logged yet"
+          description="Admin approvals, rejections, drive closures, and block actions will appear here."
+          :icon="ClipboardList"
+        />
+
+        <div v-else class="table-responsive">
+          <table class="table portal-table table-hover align-middle">
+            <thead>
+              <tr>
+                <th>Action</th>
+                <th>Target</th>
+                <th>Details</th>
+                <th>Timestamp</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="log in filteredAuditLogs" :key="log.id">
+                <td class="fw-semibold">{{ log.action }}</td>
+                <td>
+                  <span class="badge bg-light text-dark border portal-badge">
+                    {{ log.target_type }} #{{ log.target_id }}
+                  </span>
+                </td>
+                <td class="text-muted small">{{ log.details || "—" }}</td>
+                <td class="text-muted small">{{ formatAuditDate(log.created_at) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
     </Transition>
 
     <ApplicationDetailsModal
@@ -727,6 +774,9 @@ import {
   CheckCircle2,
   X,
   Eye,
+  FileSpreadsheet,
+  Download,
+  ClipboardList,
 } from "lucide-vue-next";
 
 import DashboardShell from "../components/ui/DashboardShell.vue";
@@ -755,6 +805,10 @@ import {
   rejectDrive,
   closeDriveAdmin,
   viewResume,
+  getAuditLogs,
+  exportAdminSummary,
+  checkAdminSummaryStatus,
+  downloadAdminSummaryCSV,
 } from "../services/admin";
 
 const { showToast } = useToast();
@@ -766,10 +820,13 @@ const companies = ref([]);
 const students = ref([]);
 const drives = ref([]);
 const applications = ref([]);
+const auditLogs = ref([]);
+const exportingSummary = ref(false);
+const summaryDownloadFile = ref("");
 const searchQuery = ref("");
 const activeTab = ref("overview");
 const tabTransition = ref("page-slide-forward");
-const TAB_ORDER = { overview: 0, companies: 1, students: 2, drives: 3, applications: 4 };
+const TAB_ORDER = { overview: 0, companies: 1, students: 2, drives: 3, applications: 4, audit: 5 };
 
 const companyFilter = ref("All");
 const driveFilter = ref("All");
@@ -814,6 +871,7 @@ const navItems = computed(() => [
   { id: "students", label: "Students", icon: Users, badge: students.value.length },
   { id: "drives", label: "Drives", icon: Briefcase, badge: drives.value.length },
   { id: "applications", label: "Applications", icon: FileCheck2, badge: applications.value.length },
+  { id: "audit", label: "Activity Log", icon: ClipboardList, badge: auditLogs.value.length || null },
 ]);
 
 const searchGroups = computed(() => [
@@ -878,12 +936,13 @@ function switchTab(nextTab) {
 
 async function loadDashboard() {
   try {
-    const [dashboard, companyResponse, studentResponse, driveResponse, applicationResponse] = await Promise.all([
+    const [dashboard, companyResponse, studentResponse, driveResponse, applicationResponse, auditResponse] = await Promise.all([
       getAdminDashboard(),
       getCompanies(),
       getStudents(),
       getDrives(),
       getApplications(),
+      getAuditLogs(),
     ]);
 
     if (dashboard?.success) {
@@ -894,8 +953,71 @@ async function loadDashboard() {
     if (studentResponse?.success) students.value = studentResponse.students;
     if (driveResponse?.success) drives.value = driveResponse.drives;
     if (applicationResponse?.success) applications.value = applicationResponse.applications;
+    if (auditResponse?.success && Array.isArray(auditResponse.logs)) auditLogs.value = auditResponse.logs;
   } finally {
     isInitialLoading.value = false;
+  }
+}
+
+const filteredAuditLogs = computed(() => {
+  const q = searchQuery.value.trim().toLowerCase();
+  if (!q) return auditLogs.value;
+  return auditLogs.value.filter(
+    (l) =>
+      (l.action || "").toLowerCase().includes(q) ||
+      (l.target_type || "").toLowerCase().includes(q) ||
+      (l.details || "").toLowerCase().includes(q)
+  );
+});
+
+function formatAuditDate(iso) {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+
+async function handleExportSummary() {
+  exportingSummary.value = true;
+  summaryDownloadFile.value = "";
+  try {
+    const res = await exportAdminSummary();
+    if (!res?.success || !res?.task_id) {
+      exportingSummary.value = false;
+      showToast(res?.message || "Failed to start summary export.", "info");
+      return;
+    }
+    const taskId = res.task_id;
+    const timer = setInterval(async () => {
+      const statusRes = await checkAdminSummaryStatus(taskId);
+      if (statusRes?.status === "SUCCESS" && statusRes?.file) {
+        clearInterval(timer);
+        exportingSummary.value = false;
+        summaryDownloadFile.value = statusRes.file;
+        showToast("Placement summary CSV is ready!", "success");
+      } else if (statusRes?.status === "FAILURE") {
+        clearInterval(timer);
+        exportingSummary.value = false;
+        showToast("Summary export failed.", "error");
+      }
+    }, 1500);
+  } catch {
+    exportingSummary.value = false;
+    showToast("Could not start summary export.", "error");
+  }
+}
+
+async function handleDownloadSummary() {
+  if (!summaryDownloadFile.value) return;
+  try {
+    const blob = await downloadAdminSummaryCSV(summaryDownloadFile.value);
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = summaryDownloadFile.value;
+    a.click();
+    window.URL.revokeObjectURL(url);
+  } catch {
+    showToast("Failed to download summary CSV.", "error");
   }
 }
 

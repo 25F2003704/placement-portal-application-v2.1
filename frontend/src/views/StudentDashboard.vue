@@ -16,10 +16,6 @@
     @logout="handleLogout"
   >
     <template #topbar-actions>
-      <button @click="refreshData" class="btn btn-outline-ink btn-sm text-nowrap" :disabled="isRefreshing">
-        <RefreshCw :size="14" :class="{ 'spin-icon': isRefreshing }" />
-        <span>{{ isRefreshing ? "Refreshing..." : "Refresh" }}</span>
-      </button>
       <button class="btn btn-primary btn-sm text-nowrap" @click="exportApplications" :disabled="exporting">
         <FileSpreadsheet :size="14" />
         <span>{{ exporting ? "Exporting..." : "Export CSV" }}</span>
@@ -61,7 +57,7 @@
               </p>
             </div>
           </div>
-          <div class="d-flex flex-wrap align-items-center gap-3 flex-shrink-0">
+          <div class="d-flex flex-wrap align-items-center gap-3 flex-shrink-0 me-md-4 pe-md-2">
             <button type="button" class="btn-pill-circle" @click="openEditProfile($event)">
               <span class="pill-body"><Pencil :size="13" /> Edit Profile</span>
               <span class="pill-orb"><ChevronRight :size="14" /></span>
@@ -75,6 +71,21 @@
             </button>
           </div>
         </div>
+
+        <!-- Right-edge docked notification drawer handle -->
+        <Teleport to="body">
+          <button
+            type="button"
+            class="notif-edge-trigger"
+            aria-label="Open notifications"
+            @click="showNotificationsDrawer = true"
+          >
+            <Bell :size="16" />
+            <span v-if="unreadNotificationsCount > 0" class="notif-edge-badge">
+              {{ unreadNotificationsCount > 9 ? "9+" : unreadNotificationsCount }}
+            </span>
+          </button>
+        </Teleport>
 
         <!-- Initial Skeleton Placeholder -->
         <div v-if="isInitialLoading" class="row g-4 mb-4">
@@ -200,14 +211,17 @@
                   <span class="stat-label mb-1">Total Applications</span>
                   <div class="bento-big-stat">{{ stats.total || 0 }}</div>
                 </div>
-                <span
-                  class="badge portal-badge"
-                  :class="student.resume_uploaded ? 'resume-ok-hero' : 'resume-missing-hero'"
+                <button
+                  type="button"
+                  class="badge portal-badge border-0"
+                  :class="student.resume_uploaded ? 'resume-ok-hero cursor-pointer' : 'resume-missing-hero'"
+                  :title="student.resume_uploaded ? 'Click to preview uploaded PDF resume' : 'Upload a PDF resume'"
+                  @click="student.resume_uploaded ? handlePreviewResume() : triggerResumeUpload()"
                 >
                   <FileCheck2 v-if="student.resume_uploaded" :size="12" />
                   <AlertCircle v-else :size="12" />
-                  <span>{{ student.resume_uploaded ? "PDF Ready" : "No PDF" }}</span>
-                </span>
+                  <span>{{ student.resume_uploaded ? "PDF Ready · View" : "No PDF" }}</span>
+                </button>
               </div>
 
               <div class="d-flex gap-2">
@@ -623,6 +637,14 @@
       @close="showCropModal = false"
       @save="saveCroppedAvatar"
     />
+
+    <NotificationDrawer
+      :visible="showNotificationsDrawer"
+      :notifications="notifications"
+      @close="showNotificationsDrawer = false"
+      @select="handleNotificationSelect"
+      @mark-all-read="handleMarkAllNotificationsRead"
+    />
   </DashboardShell>
 </template>
 
@@ -648,6 +670,7 @@ import {
   MapPin,
   Video,
   X,
+  Bell,
 } from "lucide-vue-next";
 
 import DashboardShell from "../components/ui/DashboardShell.vue";
@@ -662,6 +685,7 @@ import CelebrationModal from "../components/ui/CelebrationModal.vue";
 import CompanyDrivesModal from "../components/modals/studentDashboard/CompanyDrivesModal.vue";
 import EditProfileModal from "../components/modals/studentDashboard/EditProfileModal.vue";
 import ApplicationDetailsModal from "../components/modals/studentDashboard/ApplicationDetailsModal.vue";
+import NotificationDrawer from "../components/modals/studentDashboard/NotificationDrawer.vue";
 
 import { useToast } from "../composables/useToast";
 import { getStudentDemoAvatar } from "../utils/demoAvatars";
@@ -670,6 +694,11 @@ import {
   getStudentDashboard,
   getStudentDrives,
   getStudentApplications,
+  getStudentNotifications,
+  markNotificationRead,
+  markAllNotificationsRead,
+  markCelebrationSeen,
+  previewStudentResume,
   applyDrive,
   uploadResume,
   updateStudentProfile,
@@ -684,6 +713,9 @@ const student = ref({});
 const stats = ref({});
 const companies = ref([]);
 const applications = ref([]);
+const notifications = ref([]);
+const showNotificationsDrawer = ref(false);
+const unreadNotificationsCount = computed(() => notifications.value.filter((n) => !n.is_read).length);
 const selectedCompany = ref(null);
 const editProfile = reactive({
   name: "",
@@ -918,10 +950,11 @@ function switchSection(next) {
 
 async function loadDashboard() {
   try {
-    const [dashboard, drives, applicationResponse] = await Promise.all([
+    const [dashboard, drives, applicationResponse, notifResponse] = await Promise.all([
       getStudentDashboard(),
       getStudentDrives(),
       getStudentApplications(),
+      getStudentNotifications(),
     ]);
 
     if (dashboard?.success) {
@@ -935,8 +968,140 @@ async function loadDashboard() {
       applications.value = applicationResponse.applications || [];
       checkCelebrationMilestone();
     }
+    if (notifResponse?.success && Array.isArray(notifResponse.notifications)) {
+      notifications.value = notifResponse.notifications;
+    } else {
+      notifications.value = buildFallbackNotifications();
+    }
   } finally {
     isInitialLoading.value = false;
+  }
+}
+
+function getFallbackReadSet() {
+  const uid = student.value?.id || localStorage.getItem("user_id") || "default";
+  try {
+    const raw = JSON.parse(localStorage.getItem(`skillbridge_notif_read_${uid}`) || "[]");
+    return new Set(Array.isArray(raw) ? raw : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function saveFallbackReadSet(set) {
+  const uid = student.value?.id || localStorage.getItem("user_id") || "default";
+  localStorage.setItem(`skillbridge_notif_read_${uid}`, JSON.stringify([...set]));
+}
+
+function buildFallbackNotifications() {
+  const readSet = getFallbackReadSet();
+  const list = [];
+
+  if (student.value && student.value.resume_uploaded === false) {
+    const id = "sys-resume";
+    list.push({
+      id,
+      title: "Resume Required",
+      message: "Upload your PDF resume to unlock applications for campus drives.",
+      category: "system",
+      reference_type: "resume",
+      reference_id: null,
+      is_read: readSet.has(id),
+      created_at: new Date().toISOString(),
+    });
+  }
+
+  for (const app of applications.value) {
+    const status = app.application?.status;
+    const company = app.company?.company_name || "Company";
+    const role = app.drive?.title || "Placement Drive";
+    if (status === "Interview Scheduled") {
+      const id = `app-interview-${app.id}`;
+      list.push({
+        id,
+        title: "Interview Scheduled",
+        message: `${company} · ${role} on ${formatDate(app.application?.interview_date)}${app.application?.interview_time ? ` at ${app.application.interview_time}` : ""}`,
+        category: "interview",
+        reference_type: "application",
+        reference_id: app.id,
+        is_read: readSet.has(id),
+        created_at: app.application?.applied_date || new Date().toISOString(),
+      });
+    } else if (["Shortlisted", "Selected", "Rejected"].includes(status)) {
+      const id = `app-status-${app.id}-${status}`;
+      list.push({
+        id,
+        title: `Application ${status}`,
+        message: `${company} · ${role}`,
+        category: "status",
+        reference_type: "application",
+        reference_id: app.id,
+        is_read: readSet.has(id),
+        created_at: app.application?.applied_date || new Date().toISOString(),
+      });
+    }
+  }
+
+  for (const c of companies.value) {
+    for (const d of c.drives || []) {
+      const alreadyApplied = applications.value.some((a) => a.drive?.id === d.id);
+      if (!alreadyApplied && d.is_eligible !== false) {
+        const id = `drive-open-${d.id}`;
+        list.push({
+          id,
+          title: "Open Eligible Drive",
+          message: `${c.company?.company_name || "Company"} · ${d.title} (${d.package} LPA)`,
+          category: "drive",
+          reference_type: "drive",
+          reference_id: c.company?.id || d.id,
+          is_read: readSet.has(id),
+          created_at: d.application_deadline || new Date().toISOString(),
+        });
+      }
+    }
+  }
+
+  return list;
+}
+
+async function handleNotificationSelect(item) {
+  if (!item.is_read) {
+    item.is_read = true;
+    if (typeof item.id === "number") {
+      await markNotificationRead(item.id);
+    } else {
+      const set = getFallbackReadSet();
+      set.add(item.id);
+      saveFallbackReadSet(set);
+    }
+  }
+
+  showNotificationsDrawer.value = false;
+
+  if (item.reference_type === "resume") {
+    triggerResumeUpload();
+  } else if (item.reference_type === "application" && item.reference_id) {
+    const match = applications.value.find((a) => a.id === item.reference_id || a.application?.id === item.reference_id);
+    if (match) openApplicationDetails(match);
+  } else if (item.reference_type === "drive" && item.reference_id) {
+    const match = companies.value.find(
+      (c) => c.company?.id === item.reference_id || (c.drives || []).some((d) => d.id === item.reference_id)
+    );
+    if (match) openCompanyDrives(match);
+  }
+}
+
+async function handleMarkAllNotificationsRead() {
+  const hasServerItems = notifications.value.some((n) => typeof n.id === "number");
+  notifications.value.forEach((n) => {
+    n.is_read = true;
+  });
+  if (hasServerItems) {
+    await markAllNotificationsRead();
+  } else {
+    const set = getFallbackReadSet();
+    notifications.value.forEach((n) => set.add(n.id));
+    saveFallbackReadSet(set);
   }
 }
 
@@ -956,6 +1121,9 @@ function checkCelebrationMilestone() {
     .sort((a, b) => (a.application?.status === "Selected" ? -1 : 1) - (b.application?.status === "Selected" ? -1 : 1));
 
   const nextNew = milestones.find((a) => {
+    if (typeof a.application?.celebration_seen === "boolean") {
+      return !a.application.celebration_seen;
+    }
     const key = `${a.id}:${a.application?.status}`;
     return !seen.includes(key);
   });
@@ -965,6 +1133,11 @@ function checkCelebrationMilestone() {
     milestones.forEach((a) => updated.add(`${a.id}:${a.application?.status}`));
     localStorage.setItem(storageKey, JSON.stringify([...updated]));
 
+    if (typeof nextNew.application?.celebration_seen === "boolean") {
+      nextNew.application.celebration_seen = true;
+      markCelebrationSeen(nextNew.id);
+    }
+
     celebrationTarget.value = {
       app: nextNew,
       status: nextNew.application?.status,
@@ -972,6 +1145,13 @@ function checkCelebrationMilestone() {
       driveTitle: nextNew.drive?.title || "Placement Drive",
     };
     showCelebration.value = true;
+  }
+}
+
+async function handlePreviewResume() {
+  const res = await previewStudentResume();
+  if (!res?.success) {
+    showToast("Resume preview endpoint not available yet on server.", "info");
   }
 }
 

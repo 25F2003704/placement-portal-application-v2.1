@@ -118,7 +118,16 @@
                     </div>
 
                     <div class="mb-3">
-                      <label for="hero-password" class="form-label small fw-semibold text-secondary">Password</label>
+                      <div class="d-flex justify-content-between align-items-center mb-1">
+                        <label for="hero-password" class="form-label small fw-semibold text-secondary mb-0">Password</label>
+                        <button
+                          type="button"
+                          class="btn-switch-link small"
+                          @click="setAuthMode('forgot')"
+                        >
+                          Forgot Password?
+                        </button>
+                      </div>
                       <div class="input-group">
                         <input
                           :type="showPassword ? 'text' : 'password'"
@@ -162,6 +171,81 @@
                     ·
                     <button type="button" class="btn-switch-link" @click="setAuthMode('company')">Company</button>
                   </div>
+                </div>
+
+                <!-- FORGOT / RESET PASSWORD MODE -->
+                <div v-else-if="authMode === 'forgot'" key="forgot">
+                  <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div>
+                      <p class="auth-eyebrow mb-1">Account Recovery</p>
+                      <h2 class="h4 fw-bold mb-0">{{ resetStep === 'request' ? 'Reset password' : 'Set new password' }}</h2>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-ink px-2" @click="setAuthMode('login')">Back</button>
+                  </div>
+
+                  <FormBanner v-if="message" :message="message" :type="success ? 'success' : 'error'" class="mb-3" />
+
+                  <form v-if="resetStep === 'request'" @submit.prevent="handleForgotPassword">
+                    <div class="mb-3">
+                      <label for="forgot-email" class="form-label small fw-semibold text-secondary">Account Email</label>
+                      <input
+                        id="forgot-email"
+                        v-model="forgotEmail"
+                        type="email"
+                        class="form-control"
+                        placeholder="you@example.com"
+                        required
+                      />
+                    </div>
+                    <OrganicButton
+                      type="submit"
+                      :label="isSubmitting ? 'Sending Link...' : 'Send Reset Link'"
+                      size="md"
+                      variant-color="primary"
+                      :full-width="true"
+                      :disabled="isSubmitting"
+                    />
+                    <div class="text-center mt-3">
+                      <button type="button" class="btn-switch-link small" @click="resetStep = 'reset'">
+                        Already have a reset token?
+                      </button>
+                    </div>
+                  </form>
+
+                  <form v-else @submit.prevent="handleResetPassword">
+                    <div class="mb-3">
+                      <label for="reset-token" class="form-label small fw-semibold text-secondary">Reset Token</label>
+                      <input
+                        id="reset-token"
+                        v-model="resetToken"
+                        type="text"
+                        class="form-control"
+                        placeholder="Paste token from email"
+                        required
+                      />
+                    </div>
+                    <div class="mb-3">
+                      <label for="reset-new-pw" class="form-label small fw-semibold text-secondary">New Password</label>
+                      <input
+                        id="reset-new-pw"
+                        v-model="resetNewPassword"
+                        :type="showPassword ? 'text' : 'password'"
+                        class="form-control"
+                        placeholder="Create new password (min 6 chars)"
+                        minlength="6"
+                        required
+                      />
+                      <PasswordStrengthMeter :password="resetNewPassword" :dark-surface="true" class="mt-2" />
+                    </div>
+                    <OrganicButton
+                      type="submit"
+                      :label="isSubmitting ? 'Resetting...' : 'Reset Password'"
+                      size="md"
+                      variant-color="primary"
+                      :full-width="true"
+                      :disabled="isSubmitting"
+                    />
+                  </form>
                 </div>
 
                 <!-- STUDENT REGISTER MODE -->
@@ -447,14 +531,18 @@ import SkillBridgeLogo from "../components/ui/SkillBridgeLogo.vue";
 import OrganicButton from "../components/ui/OrganicButton.vue";
 import PasswordStrengthMeter from "../components/ui/PasswordStrengthMeter.vue";
 import FormBanner from "../components/ui/FormBanner.vue";
-import { login as loginUser, registerStudent, registerCompany } from "../services/api";
+import { login as loginUser, registerStudent, registerCompany, forgotPassword, resetPassword } from "../services/api";
 import { useFiberTransition } from "../composables/useFiberTransition";
 import { validateEmail, validateCgpa, validateAge, validatePhone, validateUrl, normalizeWebsiteUrl } from "../utils/validation";
 
 const router = useRouter();
 const { triggerFiberTransition } = useFiberTransition();
 
-const authMode = ref("login"); // 'login' | 'student' | 'company'
+const authMode = ref("login"); // 'login' | 'student' | 'company' | 'forgot'
+const resetStep = ref("request"); // 'request' | 'reset'
+const forgotEmail = ref("");
+const resetToken = ref("");
+const resetNewPassword = ref("");
 const email = ref("");
 const password = ref("");
 const showPassword = ref(false);
@@ -484,8 +572,50 @@ const company = reactive({
 
 function setAuthMode(mode) {
   authMode.value = mode;
+  if (mode === "forgot") {
+    resetStep.value = "request";
+    forgotEmail.value = email.value || "";
+  }
   message.value = "";
   success.value = false;
+}
+
+async function handleForgotPassword() {
+  const err = validateEmail(forgotEmail.value);
+  if (err) {
+    success.value = false;
+    message.value = err;
+    return;
+  }
+  isSubmitting.value = true;
+  try {
+    const res = await forgotPassword(forgotEmail.value);
+    success.value = !!res?.success;
+    message.value = res?.message || "If that email exists, a reset link has been sent.";
+    if (res?.success) {
+      if (res.reset_token) resetToken.value = res.reset_token;
+      resetStep.value = "reset";
+    }
+  } finally {
+    isSubmitting.value = false;
+  }
+}
+
+async function handleResetPassword() {
+  isSubmitting.value = true;
+  try {
+    const res = await resetPassword({
+      token: resetToken.value.trim(),
+      new_password: resetNewPassword.value,
+    });
+    success.value = !!res?.success;
+    message.value = res?.message || (res?.success ? "Password reset! You can sign in now." : "Reset failed.");
+    if (res?.success) {
+      setTimeout(() => setAuthMode("login"), 1200);
+    }
+  } finally {
+    isSubmitting.value = false;
+  }
 }
 
 function scrollToAuth(mode) {
@@ -797,8 +927,8 @@ onBeforeUnmount(() => {
   height: 142px;
   top: -42px;
   left: 24px;
-  border: 22px solid rgba(255, 255, 255, 0.88);
-  box-shadow: 0 0 32px rgba(255, 255, 255, 0.14);
+  border: 22px solid rgba(239, 131, 84, 0.92);
+  box-shadow: 0 0 44px rgba(239, 131, 84, 0.45), inset 0 0 18px rgba(239, 131, 84, 0.25);
 }
 
 .glass-ring-bottom {
@@ -806,8 +936,8 @@ onBeforeUnmount(() => {
   height: 176px;
   bottom: -48px;
   right: -28px;
-  border: 26px solid rgba(239, 131, 84, 0.92);
-  box-shadow: 0 0 38px rgba(239, 131, 84, 0.28);
+  border: 26px solid rgba(255, 255, 255, 0.88);
+  box-shadow: 0 0 40px rgba(255, 255, 255, 0.32), inset 0 0 16px rgba(255, 255, 255, 0.18);
 }
 
 .glass-ring-wire {
@@ -922,7 +1052,7 @@ onBeforeUnmount(() => {
 }
 
 .auth-eyebrow {
-  color: #EF8354;
+  color: rgba(255, 255, 255, 0.92);
   font-weight: 700;
   font-size: 0.7rem;
   text-transform: uppercase;

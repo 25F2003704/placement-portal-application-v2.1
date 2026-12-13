@@ -15,13 +15,6 @@
     @update:active-nav="switchSection"
     @logout="handleLogout"
   >
-    <template #topbar-actions>
-      <button type="button" class="btn btn-outline-ink btn-sm text-nowrap" :disabled="isRefreshing" @click="refreshData">
-        <RefreshCw :size="14" :class="{ 'spin-icon': isRefreshing }" />
-        <span>Refresh</span>
-      </button>
-    </template>
-
     <input type="file" ref="avatarInput" class="d-none" accept="image/*" @change="handleAvatarUpload" />
 
     <Transition name="gooey-tab" mode="out-in">
@@ -561,6 +554,7 @@
       @reject="rejectApplicant"
       @schedule="scheduleApplicantInterview"
       @select="selectApplicant"
+      @save-notes="saveApplicantNotes"
       @close="showStudentModal = false"
     />
 
@@ -613,6 +607,7 @@ import {
   getCompanyDrives,
   getApplicants,
   updateApplicationStatus,
+  saveRecruiterNotes,
   viewResume,
   scheduleInterview,
   closeDrive,
@@ -914,12 +909,30 @@ async function shortlistApplicant() {
   }
 }
 
-async function rejectApplicant() {
-  const response = await updateApplicationStatus(selectedApplicant.value.application_id, "Rejected");
+async function rejectApplicant(reason = "") {
+  const extra = reason ? { rejection_reason: reason } : {};
+  const response = await updateApplicationStatus(selectedApplicant.value.application_id, "Rejected", extra);
   showToast(response.message, response.success ? "success" : "error");
   if (response.success) {
     await loadDashboard();
     selectedApplicant.value.status = "Rejected";
+  }
+}
+
+async function saveApplicantNotes(notesText, done) {
+  const appId = selectedApplicant.value?.application_id;
+  if (!appId) {
+    done?.();
+    return;
+  }
+  localStorage.setItem(`skillbridge_recruiter_note_${appId}`, notesText);
+  selectedApplicant.value.recruiter_notes = notesText;
+  const res = await saveRecruiterNotes(appId, notesText);
+  done?.();
+  if (res?.success) {
+    showToast("Recruiter notes saved.", "success");
+  } else {
+    showToast("Saved notes locally (syncs once backend /notes route is added).", "info");
   }
 }
 

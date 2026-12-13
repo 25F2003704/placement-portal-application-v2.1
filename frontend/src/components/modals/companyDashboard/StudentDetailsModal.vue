@@ -73,26 +73,93 @@
             </button>
           </div>
 
+          <!-- #55: Private Recruiter Notes -->
+          <div class="detail-section mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h6 class="fw-bold mb-0 d-flex align-items-center gap-2">
+                <MessageSquare :size="15" class="text-coral" />
+                <span>Private Recruiter Notes</span>
+              </h6>
+              <span class="text-muted" style="font-size: 0.72rem;">Internal only · Not visible to student</span>
+            </div>
+            <textarea
+              v-model="notesDraft"
+              rows="2"
+              class="form-control form-control-sm mb-2"
+              placeholder="Add interview panel feedback, strengths, or follow-up remarks..."
+            ></textarea>
+            <div class="d-flex justify-content-end">
+              <button
+                type="button"
+                class="btn btn-outline-ink btn-sm px-3"
+                :disabled="savingNotes"
+                @click="onSaveNotes"
+              >
+                {{ savingNotes ? "Saving..." : "Save Notes" }}
+              </button>
+            </div>
+          </div>
+
           <div class="border-top pt-3">
             <h6 class="fw-bold mb-3">Workflow Actions</h6>
 
-            <div v-if="applicantStatus === 'Applied'" class="d-flex gap-2">
-              <button class="btn btn-primary btn-sm px-3" @click="emit('shortlist')">
-                <CheckCircle2 :size="15" />
-                <span>Shortlist Candidate</span>
-              </button>
-              <button class="btn btn-outline-danger btn-sm px-3" @click="emit('reject')">
-                <XCircle :size="15" />
-                <span>Reject</span>
-              </button>
+            <div v-if="applicantStatus === 'Applied'" class="d-flex flex-column gap-2">
+              <div v-if="showRejectBox" ref="rejectBoxRef" class="detail-section mb-1">
+                <label class="form-label small fw-semibold text-secondary mb-1">Rejection Reason (optional)</label>
+                <div class="d-flex gap-2">
+                  <input
+                    ref="rejectInputRef"
+                    v-model="rejectionReason"
+                    type="text"
+                    class="form-control form-control-sm"
+                    placeholder="e.g. Role filled, skill mismatch..."
+                    @keydown.enter.prevent="confirmReject"
+                  />
+                  <button type="button" class="btn btn-danger btn-sm px-3 text-nowrap" @click="confirmReject">
+                    Confirm Reject
+                  </button>
+                  <button type="button" class="btn btn-outline-ink btn-sm px-2" @click="showRejectBox = false">
+                    Cancel
+                  </button>
+                </div>
+              </div>
+              <div class="d-flex gap-2">
+                <button class="btn btn-primary btn-sm px-3" @click="emit('shortlist')">
+                  <CheckCircle2 :size="15" />
+                  <span>Shortlist Candidate</span>
+                </button>
+                <button v-if="!showRejectBox" type="button" class="btn btn-outline-danger btn-sm px-3" @click="openRejectBox">
+                  <XCircle :size="15" />
+                  <span>Reject</span>
+                </button>
+              </div>
             </div>
 
-            <div v-else-if="applicantStatus === 'Shortlisted'" class="detail-section">
-              <h6 class="fw-bold text-coral mb-3 d-flex align-items-center gap-2">
-                <Calendar :size="16" />
-                <span>Schedule Interview</span>
-              </h6>
-              <form @submit.prevent="emit('schedule')">
+            <div v-else-if="applicantStatus === 'Shortlisted' || isRescheduling" class="detail-section">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold text-coral mb-0 d-flex align-items-center gap-2">
+                  <Calendar :size="16" />
+                  <span>{{ isRescheduling ? "Reschedule Interview" : "Schedule Interview" }}</span>
+                </h6>
+                <button
+                  v-if="isRescheduling"
+                  type="button"
+                  class="btn btn-outline-ink btn-sm"
+                  @click="isRescheduling = false"
+                >
+                  Cancel
+                </button>
+              </div>
+              <form @submit.prevent="submitSchedule">
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold text-secondary">Interview Round (optional)</label>
+                  <input
+                    v-model="interviewForm.interview_round"
+                    type="text"
+                    class="form-control"
+                    placeholder="e.g. Technical Round 1, HR Round"
+                  />
+                </div>
                 <div class="row g-3 mb-3">
                   <div class="col-md-6">
                     <label class="form-label small fw-semibold text-secondary">Interview Date</label>
@@ -128,14 +195,24 @@
 
                 <button type="submit" class="btn btn-primary w-100">
                   <Calendar :size="15" />
-                  <span>Schedule Interview</span>
+                  <span>{{ isRescheduling ? "Save Rescheduled Interview" : "Schedule Interview" }}</span>
                 </button>
               </form>
             </div>
 
             <div v-else-if="applicantStatus === 'Interview Scheduled'">
               <div class="detail-section mb-3">
-                <h6 class="fw-bold mb-2">Interview Scheduled</h6>
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <h6 class="fw-bold mb-0">
+                    Interview Scheduled
+                    <span v-if="selectedApplicant.interview_round || interviewForm.interview_round" class="text-coral small ms-1">
+                      ({{ selectedApplicant.interview_round || interviewForm.interview_round }})
+                    </span>
+                  </h6>
+                  <button type="button" class="btn btn-outline-ink btn-sm" @click="startReschedule">
+                    Reschedule
+                  </button>
+                </div>
                 <div class="small d-flex flex-column gap-1">
                   <div><strong>Date:</strong> {{ selectedApplicant.interview_date || interviewForm.interview_date }}</div>
                   <div><strong>Time:</strong> {{ selectedApplicant.interview_time || interviewForm.interview_time }}</div>
@@ -150,15 +227,36 @@
                   </div>
                 </div>
               </div>
-              <div class="d-flex gap-2">
-                <button class="btn btn-success btn-sm px-3" @click="emit('select')">
-                  <CheckCircle2 :size="15" />
-                  <span>Select Candidate</span>
-                </button>
-                <button class="btn btn-outline-danger btn-sm px-3" @click="emit('reject')">
-                  <XCircle :size="15" />
-                  <span>Reject</span>
-                </button>
+              <div class="d-flex flex-column gap-2">
+                <div v-if="showRejectBox" ref="rejectBoxRef" class="detail-section mb-1">
+                  <label class="form-label small fw-semibold text-secondary mb-1">Rejection Reason (optional)</label>
+                  <div class="d-flex gap-2">
+                    <input
+                      ref="rejectInputRef"
+                      v-model="rejectionReason"
+                      type="text"
+                      class="form-control form-control-sm"
+                      placeholder="e.g. Technical round feedback..."
+                      @keydown.enter.prevent="confirmReject"
+                    />
+                    <button type="button" class="btn btn-danger btn-sm px-3 text-nowrap" @click="confirmReject">
+                      Confirm Reject
+                    </button>
+                    <button type="button" class="btn btn-outline-ink btn-sm px-2" @click="showRejectBox = false">
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+                <div class="d-flex gap-2">
+                  <button class="btn btn-success btn-sm px-3" @click="emit('select')">
+                    <CheckCircle2 :size="15" />
+                    <span>Select Candidate</span>
+                  </button>
+                  <button v-if="!showRejectBox" type="button" class="btn btn-outline-danger btn-sm px-3" @click="openRejectBox">
+                    <XCircle :size="15" />
+                    <span>Reject</span>
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -175,8 +273,8 @@
 </template>
 
 <script setup>
-import { computed } from "vue";
-import { User, Briefcase, FileText, CheckCircle2, XCircle, Calendar, X } from "lucide-vue-next";
+import { computed, ref, watch, nextTick } from "vue";
+import { User, Briefcase, FileText, CheckCircle2, XCircle, Calendar, X, MessageSquare } from "lucide-vue-next";
 import StatusBadge from "../../ui/StatusBadge.vue";
 import DatePicker from "../../ui/DatePicker.vue";
 import TimePicker from "../../ui/TimePicker.vue";
@@ -192,7 +290,64 @@ const { visible, originRect, selectedApplicant, interviewForm, applicantStatus }
   applicantStatus: String,
 });
 
-const emit = defineEmits(["resume", "shortlist", "reject", "schedule", "select", "close"]);
+const emit = defineEmits(["resume", "shortlist", "reject", "schedule", "select", "save-notes", "close"]);
+
+const notesDraft = ref("");
+const savingNotes = ref(false);
+const isRescheduling = ref(false);
+const showRejectBox = ref(false);
+const rejectionReason = ref("");
+const rejectBoxRef = ref(null);
+const rejectInputRef = ref(null);
+
+async function openRejectBox() {
+  showRejectBox.value = true;
+  await nextTick();
+  rejectBoxRef.value?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  rejectInputRef.value?.focus();
+}
+
+watch(
+  () => [visible, selectedApplicant?.application_id],
+  () => {
+    isRescheduling.value = false;
+    showRejectBox.value = false;
+    rejectionReason.value = "";
+    const appId = selectedApplicant?.application_id;
+    const localNote = appId ? localStorage.getItem(`skillbridge_recruiter_note_${appId}`) || "" : "";
+    notesDraft.value = selectedApplicant?.recruiter_notes ?? localNote;
+  },
+  { immediate: true }
+);
+
+function onSaveNotes() {
+  savingNotes.value = true;
+  emit("save-notes", notesDraft.value, () => {
+    savingNotes.value = false;
+  });
+}
+
+function startReschedule() {
+  if (selectedApplicant) {
+    interviewForm.interview_date = selectedApplicant.interview_date || interviewForm.interview_date || "";
+    interviewForm.interview_time = selectedApplicant.interview_time || interviewForm.interview_time || "";
+    interviewForm.interview_location = selectedApplicant.interview_location || interviewForm.interview_location || "";
+    interviewForm.meet_link = selectedApplicant.meet_link || interviewForm.meet_link || "";
+    interviewForm.interview_round = selectedApplicant.interview_round || interviewForm.interview_round || "";
+    interviewForm.interview_type = interviewForm.meet_link ? "Online" : "Offline";
+  }
+  isRescheduling.value = true;
+}
+
+function submitSchedule() {
+  isRescheduling.value = false;
+  emit("schedule");
+}
+
+function confirmReject() {
+  showRejectBox.value = false;
+  emit("reject", rejectionReason.value.trim());
+}
 
 const candidateAvatarSrc = computed(() => {
   const a = selectedApplicant || {};

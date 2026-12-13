@@ -180,3 +180,76 @@ export async function downloadCSV(filename) {
     return response.blob()
 
 }
+
+// NOTIFICATIONS
+export async function getStudentNotifications() {
+    try {
+        const response = await fetch(`${BASE_URL}/notifications`, {
+            method: "GET",
+            headers: getHeaders(),
+        });
+        if (!response.ok) return { success: false, notifications: [] };
+        return await response.json();
+    } catch {
+        return { success: false, notifications: [] };
+    }
+}
+
+export async function markNotificationRead(notifId) {
+    try {
+        const response = await fetch(`${BASE_URL}/notifications/${notifId}/read`, {
+            method: "PATCH",
+            headers: getHeaders(),
+        });
+        if (!response.ok) return { success: false };
+        return await response.json();
+    } catch {
+        return { success: false };
+    }
+}
+
+export async function markAllNotificationsRead() {
+    try {
+        const response = await fetch(`${BASE_URL}/notifications/read-all`, {
+            method: "PATCH",
+            headers: getHeaders(),
+        });
+        if (!response.ok) return { success: false };
+        return await response.json();
+    } catch {
+        return { success: false };
+    }
+}
+
+// #49: SERVER-SYNCED CELEBRATION STATE
+export async function markCelebrationSeen(appId) {
+    try {
+        const response = await fetch(`${BASE_URL}/applications/${appId}/celebration-seen`, {
+            method: "PATCH",
+            headers: getHeaders(),
+        });
+        if (!response.ok) return { success: false };
+        return await response.json();
+    } catch {
+        return { success: false };
+    }
+}
+
+// #53: STUDENT RESUME INLINE PREVIEW
+export async function previewStudentResume() {
+    try {
+        const token = localStorage.getItem("token");
+        const response = await fetch(`${BASE_URL}/resume`, {
+            method: "GET",
+            headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!response.ok) return { success: false };
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        window.open(url, "_blank", "noopener");
+        setTimeout(() => window.URL.revokeObjectURL(url), 60000);
+        return { success: true };
+    } catch {
+        return { success: false };
+    }
+}

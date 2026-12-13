@@ -104,6 +104,14 @@
         </div>
         <button
           type="button"
+          class="btn btn-sidebar-password btn-sm w-100 mb-2"
+          @click="showChangePassword = true"
+        >
+          <KeyRound :size="14" />
+          <span>Change Password</span>
+        </button>
+        <button
+          type="button"
           class="btn btn-sidebar-logout btn-sm w-100"
           @click="$emit('logout')"
         >
@@ -113,8 +121,13 @@
       </div>
     </aside>
 
+    <ChangePasswordModal :visible="showChangePassword" @close="showChangePassword = false" />
+
     <!-- Main Workspace Area -->
     <div class="workspace-main flex-grow-1 d-flex flex-column min-w-0">
+      <div class="workspace-doodle-sticky" aria-hidden="true">
+        <div class="workspace-doodle-pattern"></div>
+      </div>
       <!-- Floating Top Command Bar -->
       <div class="floating-topbar-wrap sticky-top px-3 px-md-4 pt-3">
         <header class="workspace-topbar px-3 py-2 d-flex flex-wrap align-items-center justify-content-between gap-2">
@@ -189,6 +202,7 @@
           <!-- Right: Actions -->
           <div class="topbar-right d-flex align-items-center justify-content-end gap-2 flex-wrap flex-lg-nowrap">
             <slot name="topbar-actions" />
+            <LiquidGlassToggle storage-key="skillbridge_theme" default-theme="light" />
           </div>
         </header>
       </div>
@@ -205,11 +219,13 @@
 
 <script setup>
 import { ref, nextTick, onMounted, onBeforeUnmount } from "vue";
-import { Menu, LogOut, Search, X } from "lucide-vue-next";
+import { Menu, LogOut, Search, X, KeyRound } from "lucide-vue-next";
 import SkillBridgeLogo from "./SkillBridgeLogo.vue";
 import GhostFibers from "./GhostFibers.vue";
 import SearchAutocomplete from "./SearchAutocomplete.vue";
 import ProfileAvatar from "./ProfileAvatar.vue";
+import LiquidGlassToggle from "./LiquidGlassToggle.vue";
+import ChangePasswordModal from "./ChangePasswordModal.vue";
 
 defineProps({
   roleLabel: { type: String, required: true },
@@ -228,6 +244,7 @@ defineProps({
 const emit = defineEmits(["update:activeNav", "update:searchValue", "selectSearchItem", "logout"]);
 
 const mobileOpen = ref(false);
+const showChangePassword = ref(false);
 const searchSpotlightOpen = ref(false);
 const spotlightSearchRef = ref(null);
 const searchTriggerRef = ref(null);
@@ -318,6 +335,32 @@ onBeforeUnmount(() => {
   min-height: 100vh;
 }
 
+.workspace-doodle-sticky {
+  display: none;
+  position: sticky;
+  top: 0;
+  height: 0;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.workspace-doodle-pattern {
+  width: 100%;
+  height: 100vh;
+  background-image: url("../../assets/doodle-bg.jpg");
+  background-repeat: repeat;
+  background-size: 680px auto;
+  filter: invert(1);
+  mix-blend-mode: screen;
+  opacity: 0.35;
+}
+
+.workspace-content {
+  position: relative;
+  z-index: 1;
+}
+
 @media (min-width: 992px) {
   .dashboard-shell {
     padding: 10px 10px 10px 0;
@@ -350,6 +393,7 @@ onBeforeUnmount(() => {
   z-index: 1030;
   transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
   overflow: hidden;
+  view-transition-name: portal-sidebar;
 }
 
 .role-workspace-pill {
@@ -476,6 +520,18 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
 }
 
+.btn-sidebar-password {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.btn-sidebar-password:hover {
+  background: rgba(239, 131, 84, 0.16);
+  border-color: rgba(239, 131, 84, 0.4);
+  color: #FFFFFF;
+}
+
 .btn-sidebar-logout {
   background: rgba(255, 255, 255, 0.07);
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -503,6 +559,7 @@ onBeforeUnmount(() => {
   border-radius: 12px;
   box-shadow: 0 4px 14px -8px rgba(15, 23, 42, 0.12);
   min-height: 56px;
+  transform: translateZ(0);
 }
 
 @media (min-width: 992px) {
