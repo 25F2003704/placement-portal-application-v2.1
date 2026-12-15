@@ -236,3 +236,54 @@ export async function viewResume(studentId){
     setTimeout(() => window.URL.revokeObjectURL(url), 60000)
 
 }
+
+// #60: AUDIT LOGS & SUMMARY CSV EXPORT
+export async function getAuditLogs() {
+    try {
+        const response = await fetch(`${BASE_URL}/audit-logs`, {
+            method: "GET",
+            headers: getHeaders(),
+        });
+        if (!response.ok) return { success: false, logs: [] };
+        return await response.json();
+    } catch {
+        return { success: false, logs: [] };
+    }
+}
+
+export async function exportAdminSummary() {
+    try {
+        const response = await fetch(`${BASE_URL}/export-summary`, {
+            method: "POST",
+            headers: getHeaders(),
+        });
+        if (!response.ok) return { success: false, message: "Admin summary export endpoint not available yet." };
+        return await response.json();
+    } catch {
+        return { success: false, message: "Admin summary export endpoint not reachable." };
+    }
+}
+
+export async function checkAdminSummaryStatus(taskId) {
+    try {
+        const response = await fetch(`${BASE_URL}/export-summary/status/${taskId}`, {
+            method: "GET",
+            headers: getHeaders(),
+        });
+        if (!response.ok) return { status: "FAILURE" };
+        return await response.json();
+    } catch {
+        return { status: "FAILURE" };
+    }
+}
+
+export async function downloadAdminSummaryCSV(filename) {
+    const response = await fetch(`${BASE_URL}/export-summary/download/${filename}`, {
+        method: "GET",
+        headers: getHeaders(),
+    });
+    if (!response.ok) {
+        throw new Error("Failed to download placement summary CSV");
+    }
+    return response.blob();
+}

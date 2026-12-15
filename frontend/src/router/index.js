@@ -1,22 +1,23 @@
 import { createRouter, createWebHistory } from "vue-router"
 
-import LoginView from "../views/LoginView.vue"
-import StudentRegisterView from "../views/StudentRegisterView.vue"
-import CompanyRegisterView from "../views/CompanyRegisterView.vue"
-import StudentDashboard from "../views/StudentDashboard.vue"
-import CompanyDashboard from "../views/CompanyDashboard.vue"
-import AdminDashboard from "../views/AdminDashboard.vue"
+import HeroView from "../views/HeroView.vue"
+
+const StudentRegisterView = () => import("../views/StudentRegisterView.vue")
+const CompanyRegisterView = () => import("../views/CompanyRegisterView.vue")
+const StudentDashboard = () => import("../views/StudentDashboard.vue")
+const CompanyDashboard = () => import("../views/CompanyDashboard.vue")
+const AdminDashboard = () => import("../views/AdminDashboard.vue")
 const routes = [
 
   {
     path: "/",
-    redirect: "/login"
+    name: "Home",
+    component: HeroView
   },
 
   {
     path: "/login",
-    name: "Login",
-    component: LoginView
+    redirect: "/"
   },
 
   {
@@ -62,13 +63,13 @@ router.beforeEach((to) => {
 
   if (to.meta.requiresAuth) {
     if (!token) {
-      return "/login"
+      return "/"
     }
     if (to.meta.role && role && role !== to.meta.role) {
       if (role === "student") return "/student-dashboard"
       if (role === "company") return "/company-dashboard"
       if (role === "admin") return "/admin-dashboard"
-      return "/login"
+      return "/"
     }
   }
 })

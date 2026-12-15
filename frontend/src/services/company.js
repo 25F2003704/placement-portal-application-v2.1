@@ -82,22 +82,28 @@ export async function getApplicants(){
 
 // UPDATE APPLICATION STATUS 
 
-export async function updateApplicationStatus(applicationId,status)
+export async function updateApplicationStatus(applicationId, status, extra = {}) {
+    const response = await fetch(`${BASE_URL}/application/${applicationId}`, {
+        method: "PUT",
+        headers: getHeaders(),
+        body: JSON.stringify({ status, ...extra }),
+    });
+    return response.json();
+}
 
-{
-
-    const response = await fetch(`${BASE_URL}/application/${applicationId}`,
-
-      {
-            method:"PUT",
-            headers:getHeaders(),
-
-            body:JSON.stringify({status})
-        }
-
-    )
-    return response.json()
-
+// #55: RECRUITER NOTES
+export async function saveRecruiterNotes(applicationId, recruiterNotes) {
+    try {
+        const response = await fetch(`${BASE_URL}/application/${applicationId}/notes`, {
+            method: "PATCH",
+            headers: getHeaders(),
+            body: JSON.stringify({ recruiter_notes: recruiterNotes }),
+        });
+        if (!response.ok) return { success: false };
+        return await response.json();
+    } catch {
+        return { success: false };
+    }
 }
 
 
