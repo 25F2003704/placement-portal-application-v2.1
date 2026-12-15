@@ -29,11 +29,12 @@ Built for **Students**, **Recruiting Companies**, and **Placement Cell Admins** 
 
 ---
 
-<div align="center">
+[<div align="center">
   <video src="brag-output-v4/brag.mp4" poster="brag-output-v4/cover.jpg" controls playsinline preload="metadata" width="860"></video>
   <br />
   <sub>52s walkthrough · Student, Company &amp; Admin portals + Ayu Mirage Dark Mode</sub>
-</div>
+</div>](https://github.com/user-attachments/assets/522d93b1-5e77-4452-9aed-7e9fcd76c2b4
+)
 
 ---
 
