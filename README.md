@@ -29,7 +29,7 @@ Built for **Students**, **Recruiting Companies**, and **Placement Cell Admins** 
 
 ---
 
-https://github.com/user-attachments/assets/522d93b1-5e77-4452-9aed-7e9fcd76c2b4
+https://github.com/user-attachments/assets/ee5f426e-ceb4-416a-aa22-4f6d7b179063
 
 ---
 
